@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meu Caixa — Controle em Tempo Real</title>
+  <meta name="description" content="Controle financeiro pessoal em tempo real com envelopes, contas fixas, parcelas e caixinhas." />
+  <meta name="theme-color" content="#2f6b4f" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-eyebrow">Controle em tempo real</span>
+            <h1 class="brand-title">Meu Caixa</h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="month-switcher" role="group" aria-label="Selecionar mês">
+            <button id="btn-prev-month" class="icon-btn" title="Mês anterior" aria-label="Mês anterior"></button>
+            <span id="current-month-label" class="month-label">Dez 2026</span>
+            <button id="btn-next-month" class="icon-btn" title="Próximo mês" aria-label="Próximo mês"></button>
+          </div>
+          <button id="btn-theme" class="icon-btn" title="Alternar tema" aria-label="Alternar modo claro/escuro"></button>
+          <button id="btn-settings" class="icon-btn" title="Backup e opções" aria-label="Backup e opções"></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: PAINEL -->
+      <section id="view-painel" class="view active" aria-label="Painel do mês">
+        <!-- Empty month banner (shown when switching to a month with no budget yet) -->
+        <div id="empty-month-banner" class="empty-month-card hidden">
+          <div class="empty-month-text">
+            <h3>Novo mês sem planejamento</h3>
+            <p>Deseja copiar seus envelopes, contas fixas, rendas e avançar automaticamente as parcelas do mês anterior?</p>
+          </div>
+          <div class="empty-month-actions">
+            <button id="btn-copy-prev-month" class="btn btn-primary">Copiar mês anterior e avançar parcelas</button>
+            <button id="btn-start-blank-month" class="btn btn-outline">Começar em branco</button>
+          </div>
+        </div>
+
+        <!-- 2 Main KPIs -->
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-highlight">
+            <div class="kpi-head">
+              <span class="kpi-label">Saldo em tempo real</span>
+              <span class="kpi-badge" id="kpi-real-badge">Sobrando</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-saldo-real">R$ 0,00</div>
+            <div class="kpi-sub">
+              <span>Entrou: <strong id="kpi-renda-real" class="tabular">R$ 0,00</strong></span>
+              <span>•</span>
+              <span>Saiu: <strong id="kpi-despesa-real" class="tabular">R$ 0,00</strong></span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Saldo planejado (meta)</span>
+              <span class="kpi-badge kpi-badge-muted" id="kpi-plan-badge">Previsto</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-saldo-planejado">R$ 0,00</div>
+            <div class="kpi-sub">
+              <span>Renda prev.: <strong id="kpi-renda-plan" class="tabular">R$ 0,00</strong></span>
+              <span>•</span>
+              <span>Desp. prev.: <strong id="kpi-despesa-plan" class="tabular">R$ 0,00</strong></span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Summary Progress Bar -->
+        <article class="summary-bar-card">
+          <div class="summary-bar-row">
+            <div class="summary-bar-meta">
+              <span>Comprometimento do orçamento</span>
+              <strong id="summary-pct" class="tabular">0%</strong>
+            </div>
+            <div class="progress-track progress-lg">
+              <div id="summary-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="summary-bar-footer">
+              <span id="summary-spent-text">R$ 0,00 gastos</span>
+              <span id="summary-left-text">Restam R$ 0,00 planejados</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Section: Envelopes do dia a dia -->
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Envelopes do dia a dia</h2>
+              <p class="section-sub">Gastos fracionados — toque para lançar na hora</p>
+            </div>
+            <button class="btn btn-sm btn-outline" data-add-cat="envelope">+ Novo envelope</button>
+          </div>
+          <div id="list-envelopes" class="envelopes-grid"></div>
+        </div>
+
+        <!-- Section: Contas Fixas -->
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Contas fixas</h2>
+              <p class="section-sub">Pagamento mensal em 1 toque</p>
+            </div>
+            <button class="btn btn-sm btn-outline" data-add-cat="fixa">+ Nova conta</button>
+          </div>
+          <div id="list-fixas" class="bills-list"></div>
+        </div>
+
+        <!-- Section: Parcelamentos -->
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Parcelas do mês</h2>
+              <p class="section-sub">Avançam automaticamente na virada do mês</p>
+            </div>
+            <button class="btn btn-sm btn-outline" data-add-cat="parcela">+ Nova parcela</button>
+          </div>
+          <div id="list-parcelas" class="bills-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EXTRATO -->
+      <section id="view-extrato" class="view" aria-label="Extrato diário">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Extrato diário</h2>
+            <p class="section-sub">Acompanhamento dia a dia e hora a hora</p>
+          </div>
+          <button id="btn-export-csv-inline" class="btn btn-sm btn-outline">Exportar CSV</button>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-chips" id="extrato-type-chips">
+            <button class="chip active" data-filter-type="todos">Todos</button>
+            <button class="chip" data-filter-type="despesa">Despesas</button>
+            <button class="chip" data-filter-type="receita">Receitas</button>
+            <button class="chip" data-filter-type="caixinha">Caixinhas</button>
+          </div>
+          <div class="filter-inputs">
+            <select id="extrato-filter-cat" class="input-field">
+              <option value="todas">Todas as categorias</option>
+            </select>
+            <input type="search" id="extrato-search" class="input-field" placeholder="Buscar descrição..." />
+          </div>
+        </div>
+
+        <div id="extrato-timeline" class="timeline"></div>
+      </section>
+
+      <!-- TAB 3: RENDAS & CAIXINHAS -->
+      <section id="view-rendas" class="view" aria-label="Rendas e caixinhas">
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Fontes de renda</h2>
+              <p class="section-sub">Planejado vs. recebido no mês</p>
+            </div>
+            <button id="btn-add-renda" class="btn btn-sm btn-outline">+ Nova fonte</button>
+          </div>
+          <div id="list-rendas" class="bills-list"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Caixinhas e reservas</h2>
+              <p class="section-sub">Saldo acumulado separado do gasto diário</p>
+            </div>
+            <button id="btn-add-caixinha" class="btn btn-sm btn-outline">+ Nova caixinha</button>
+          </div>
+          <div class="caixinhas-total-card">
+            <span>Total guardado nas caixinhas</span>
+            <strong id="caixinhas-total-value" class="tabular">R$ 0,00</strong>
+          </div>
+          <div id="list-caixinhas" class="envelopes-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="nav-item active" data-tab="painel">
+        <span class="nav-icon" data-icon="layout-dashboard"></span>
+        <span>Painel</span>
+      </button>
+      <button class="nav-item" data-tab="extrato">
+        <span class="nav-icon" data-icon="clock"></span>
+        <span>Extrato</span>
+      </button>
+      <button class="nav-fab" id="btn-open-launch" aria-label="Novo lançamento" title="Novo lançamento">
+        <span data-icon="plus"></span>
+      </button>
+      <button class="nav-item" data-tab="rendas">
+        <span class="nav-icon" data-icon="piggy-bank"></span>
+        <span>Rendas</span>
+      </button>
+      <button class="nav-item" id="btn-nav-settings">
+        <span class="nav-icon" data-icon="sliders"></span>
+        <span>Dados</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: LANÇAMENTO RÁPIDO -->
+  <div id="modal-launch" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-launch-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-launch-title">Novo lançamento</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-launch" aria-label="Fechar"></button>
+      </div>
+      <form id="form-launch" class="modal-body">
+        <div class="segmented" id="launch-type-group">
+          <button type="button" class="seg-btn active" data-ltype="despesa">Despesa</button>
+          <button type="button" class="seg-btn" data-ltype="receita">Receita</button>
+          <button type="button" class="seg-btn" data-ltype="caixinha">Caixinha</button>
+        </div>
+
+        <div class="form-group">
+          <label for="launch-amount">Valor (R$)</label>
+          <input type="number" id="launch-amount" class="input-field input-amount tabular" step="0.01" min="0.01" placeholder="0,00" required />
+        </div>
+
+        <div class="form-group">
+          <label for="launch-category" id="launch-category-label">Categoria</label>
+          <select id="launch-category" class="input-field" required></select>
+        </div>
+
+        <div id="launch-preview" class="launch-preview hidden"></div>
+
+        <div class="form-group hidden" id="launch-caixinha-op-group">
+          <label for="launch-caixinha-op">Operação</label>
+          <select id="launch-caixinha-op" class="input-field">
+            <option value="guardar">Guardar na caixinha (desconta do saldo)</option>
+            <option value="resgatar">Resgatar da caixinha (volta para o saldo)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="launch-desc">Descrição (opcional)</label>
+          <input type="text" id="launch-desc" class="input-field" placeholder="Ex: Mercado, Posto, Farmácia..." maxlength="80" />
+        </div>
+
+        <div class="form-group">
+          <label for="launch-datetime">Data e hora</label>
+          <input type="datetime-local" id="launch-datetime" class="input-field" required />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-launch">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar lançamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CATEGORIA / CONTA / PARCELA / RENDA -->
+  <div id="modal-category" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cat-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-cat-title">Nova categoria</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-category" aria-label="Fechar"></button>
+      </div>
+      <form id="form-category" class="modal-body">
+        <input type="hidden" id="cat-id" />
+        <input type="hidden" id="cat-kind" />
+
+        <div class="form-group">
+          <label for="cat-name">Nome</label>
+          <input type="text" id="cat-name" class="input-field" placeholder="Ex: Supermercado, Internet, Tênis..." required maxlength="50" />
+        </div>
+
+        <div class="form-group">
+          <label for="cat-planned">Valor planejado no mês (R$)</label>
+          <input type="number" id="cat-planned" class="input-field tabular" step="0.01" min="0" placeholder="0,00" required />
+        </div>
+
+        <div id="cat-parcela-fields" class="form-row hidden">
+          <div class="form-group">
+            <label for="cat-parcela-atual">Parcela atual</label>
+            <input type="number" id="cat-parcela-atual" class="input-field tabular" min="1" value="1" />
+          </div>
+          <div class="form-group">
+            <label for="cat-parcela-total">Total de parcelas</label>
+            <input type="number" id="cat-parcela-total" class="input-field tabular" min="1" value="6" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Ícone</label>
+          <div id="cat-icon-picker" class="icon-picker"></div>
+          <input type="hidden" id="cat-icon" value="wallet" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-cat" class="btn btn-danger-outline hidden">Excluir</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-outline" data-close-modal="modal-category">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CAIXINHA -->
+  <div id="modal-caixinha" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-caixinha-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-caixinha-title">Nova caixinha</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-caixinha" aria-label="Fechar"></button>
+      </div>
+      <form id="form-caixinha" class="modal-body">
+        <input type="hidden" id="cx-id" />
+        <div class="form-group">
+          <label for="cx-name">Nome da caixinha</label>
+          <input type="text" id="cx-name" class="input-field" placeholder="Ex: Reserva de emergência, Viagem..." required maxlength="50" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cx-balance">Saldo atual (R$)</label>
+            <input type="number" id="cx-balance" class="input-field tabular" step="0.01" min="0" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="cx-goal">Meta (R$)</label>
+            <input type="number" id="cx-goal" class="input-field tabular" step="0.01" min="0" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-cx" class="btn btn-danger-outline hidden">Excluir</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-outline" data-close-modal="modal-caixinha">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DADOS / BACKUP -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-settings-title">Backup e dados</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-settings" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body settings-list">
+        <p class="settings-note">Seus dados ficam salvos apenas no navegador deste aparelho (<code>localStorage</code>). Faça backups periódicos em JSON para segurança ou para transferir entre celular e PC.</p>
+
+        <button id="btn-export-json" class="settings-action">
+          <span class="settings-action-icon" data-icon="download"></span>
+          <div>
+            <strong>Exportar backup completo (.json)</strong>
+            <span>Salva todos os meses, lançamentos e caixinhas</span>
+          </div>
+        </button>
+
+        <label class="settings-action" for="input-import-json">
+          <span class="settings-action-icon" data-icon="upload"></span>
+          <div>
+            <strong>Importar backup (.json)</strong>
+            <span>Restaura um arquivo salvo anteriormente</span>
+          </div>
+          <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+        </label>
+
+        <button id="btn-export-csv" class="settings-action">
+          <span class="settings-action-icon" data-icon="file-spreadsheet"></span>
+          <div>
+            <strong>Exportar mês atual para Excel/Sheets (.csv)</strong>
+            <span>Gera tabela com data, hora, categoria e valor</span>
+          </div>
+        </button>
+
+        <hr class="divider" />
+
+        <button id="btn-reset-demo" class="settings-action settings-danger">
+          <span class="settings-action-icon" data-icon="trash"></span>
+          <div>
+            <strong>Limpar todos os dados</strong>
+            <span>Apaga todos os lançamentos e categorias deste navegador</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

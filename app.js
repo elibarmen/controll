@@ -1,0 +1,1114 @@
+/* =========================================================
+   Meu Caixa — App 100% Client-Side (HTML + CSS + JS puro)
+   Ícones SVG estilo Lucide | Persistência em localStorage
+   ========================================================= */
+
+const STORAGE_KEY = "meu_caixa_v1_data";
+const THEME_KEY = "meu_caixa_v1_theme";
+
+/* ---------- Biblioteca de Ícones SVG (estilo Lucide) ---------- */
+const ICONS = {
+  "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  "shopping-cart": '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  "fuel": '<line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  "heart-pulse": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  "home": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  "baby": '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
+  "utensils": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  "shopping-bag": '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  "wifi": '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
+  "smartphone": '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  "tv": '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+  "car": '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  "piggy-bank": '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  "sliders": '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "trash": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  "edit": '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  "file-spreadsheet": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>'
+};
+
+const PICKER_ICONS = [
+  "shopping-cart", "fuel", "baby", "utensils", "sparkles", "shopping-bag",
+  "home", "heart-pulse", "wifi", "smartphone", "droplet", "tv",
+  "car", "credit-card", "briefcase", "gift", "piggy-bank", "wallet"
+];
+
+function svgIcon(name, size = 18) {
+  const path = ICONS[name] || ICONS["wallet"];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+/* ---------- Utilitários ---------- */
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+function fmtMoney(v) {
+  return brl.format(Number(v) || 0);
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function nowMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function shiftMonthKey(key, delta) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMonthLabel(key) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 1, 1);
+  return d.toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "");
+}
+
+function nowDatetimeLocal() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showToast(msg) {
+  const container = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+/* ---------- Estado Inicial Limpo (sem dados pessoais) ---------- */
+function createEmptyData() {
+  const mKey = nowMonthKey();
+  return {
+    months: {
+      [mKey]: {
+        categories: [],
+        incomes: [],
+        transactions: []
+      }
+    },
+    caixinhas: []
+  };
+}
+
+/* ---------- Estado Global ---------- */
+let state = loadState();
+let currentMonth = nowMonthKey();
+let currentTab = "painel";
+let extratoFilterType = "todos";
+let launchType = "despesa";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.months) return parsed;
+    }
+  } catch (e) {
+    console.warn("Erro ao ler localStorage:", e);
+  }
+  const seed = createEmptyData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+  return seed;
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getMonthData(key = currentMonth) {
+  return state.months[key] || null;
+}
+
+function ensureMonthData(key = currentMonth) {
+  if (!state.months[key]) {
+    state.months[key] = { categories: [], incomes: [], transactions: [] };
+  }
+  return state.months[key];
+}
+
+/* ---------- Cálculos do Mês ---------- */
+function computeMonthMetrics(mData) {
+  if (!mData) {
+    return {
+      rendaPlan: 0, rendaReal: 0,
+      despesaPlan: 0, despesaReal: 0,
+      caixinhaNet: 0,
+      saldoPlan: 0, saldoReal: 0,
+      spentByCat: {}, receivedByInc: {}
+    };
+  }
+
+  const spentByCat = {};
+  const receivedByInc = {};
+  let despesaReal = 0;
+  let rendaReal = 0;
+  let caixinhaNet = 0; // guardar (+) tira do saldo disponível; resgatar (-) devolve
+
+  for (const tx of mData.transactions) {
+    const val = Number(tx.amount) || 0;
+    if (tx.type === "despesa") {
+      despesaReal += val;
+      spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + val;
+    } else if (tx.type === "receita") {
+      rendaReal += val;
+      receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
+    } else if (tx.type === "caixinha") {
+      if (tx.op === "resgatar") caixinhaNet -= val;
+      else caixinhaNet += val;
+    }
+  }
+
+  const rendaPlan = mData.incomes.reduce((acc, i) => acc + (Number(i.planned) || 0), 0);
+  const despesaPlan = mData.categories.reduce((acc, c) => acc + (Number(c.planned) || 0), 0);
+
+  return {
+    rendaPlan,
+    rendaReal,
+    despesaPlan,
+    despesaReal: despesaReal + Math.max(0, caixinhaNet),
+    rawDespesaReal: despesaReal,
+    caixinhaNet,
+    saldoPlan: rendaPlan - despesaPlan,
+    saldoReal: rendaReal - despesaReal - caixinhaNet,
+    spentByCat,
+    receivedByInc
+  };
+}
+
+/* ---------- Renderização Principal ---------- */
+function renderAll() {
+  document.getElementById("current-month-label").textContent = formatMonthLabel(currentMonth);
+  renderPainel();
+  renderExtrato();
+  renderRendasECaixinhas();
+}
+
+function renderPainel() {
+  const mData = getMonthData();
+  const emptyBanner = document.getElementById("empty-month-banner");
+  emptyBanner.classList.toggle("hidden", !!mData);
+
+  const metrics = computeMonthMetrics(mData);
+
+  // KPIs
+  document.getElementById("kpi-saldo-real").textContent = fmtMoney(metrics.saldoReal);
+  document.getElementById("kpi-renda-real").textContent = fmtMoney(metrics.rendaReal);
+  document.getElementById("kpi-despesa-real").textContent = fmtMoney(metrics.rawDespesaReal + Math.max(0, metrics.caixinhaNet));
+
+  const realBadge = document.getElementById("kpi-real-badge");
+  if (metrics.saldoReal < 0) {
+    realBadge.textContent = "Negativo";
+    realBadge.className = "kpi-badge kpi-badge-danger";
+  } else {
+    realBadge.textContent = "Sobrando";
+    realBadge.className = "kpi-badge";
+  }
+
+  document.getElementById("kpi-saldo-planejado").textContent = fmtMoney(metrics.saldoPlan);
+  document.getElementById("kpi-renda-plan").textContent = fmtMoney(metrics.rendaPlan);
+  document.getElementById("kpi-despesa-plan").textContent = fmtMoney(metrics.despesaPlan);
+
+  // Summary Progress
+  const pct = metrics.despesaPlan > 0 ? Math.round((metrics.rawDespesaReal / metrics.despesaPlan) * 100) : 0;
+  document.getElementById("summary-pct").textContent = `${pct}%`;
+  const fill = document.getElementById("summary-progress-fill");
+  fill.style.width = `${Math.min(100, pct)}%`;
+  fill.className = `progress-fill ${pct >= 100 ? "over" : pct >= 75 ? "warn" : ""}`;
+  document.getElementById("summary-spent-text").textContent = `${fmtMoney(metrics.rawDespesaReal)} gastos`;
+  const diffPlan = metrics.despesaPlan - metrics.rawDespesaReal;
+  document.getElementById("summary-left-text").textContent =
+    diffPlan >= 0 ? `Restam ${fmtMoney(diffPlan)} do planejado` : `Estourou ${fmtMoney(Math.abs(diffPlan))}`;
+
+  const cats = mData ? mData.categories : [];
+  renderEnvelopes(cats.filter(c => c.kind === "envelope"), metrics.spentByCat);
+  renderBills("list-fixas", cats.filter(c => c.kind === "fixa"), metrics.spentByCat, false);
+  renderBills("list-parcelas", cats.filter(c => c.kind === "parcela"), metrics.spentByCat, true);
+}
+
+function renderEnvelopes(envelopes, spentByCat) {
+  const el = document.getElementById("list-envelopes");
+  if (!envelopes.length) {
+    el.innerHTML = `<div class="empty-state">Nenhum envelope neste mês. Clique em "+ Novo envelope" para criar.</div>`;
+    return;
+  }
+
+  el.innerHTML = envelopes.map(cat => {
+    const spent = spentByCat[cat.id] || 0;
+    const planned = Number(cat.planned) || 0;
+    const avail = planned - spent;
+    const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
+    const stateCls = pct >= 100 || avail < 0 ? "over" : pct >= 75 ? "warn" : "";
+
+    return `
+      <article class="envelope-card">
+        <div class="env-top">
+          <div class="env-title-wrap">
+            <div class="cat-icon-box">${svgIcon(cat.icon, 18)}</div>
+            <div style="min-width:0">
+              <div class="env-name">${escapeHtml(cat.name)}</div>
+              <div class="env-planned tabular">Meta: ${fmtMoney(planned)}</div>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="openCategoryModal('envelope', '${cat.id}')" title="Editar envelope" aria-label="Editar ${escapeHtml(cat.name)}">
+            ${svgIcon("edit", 16)}
+          </button>
+        </div>
+
+        <div class="env-available-row">
+          <span class="env-available-label">${avail >= 0 ? "Disponível" : "Estourou"}</span>
+          <span class="env-available-value tabular ${stateCls}">${fmtMoney(Math.abs(avail))}</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill ${stateCls}" style="width: ${Math.min(100, pct)}%"></div>
+        </div>
+
+        <div class="env-footer">
+          <span class="tabular">Gasto: <strong>${fmtMoney(spent)}</strong> (${pct}%)</span>
+          <button class="btn btn-sm btn-primary" onclick="openLaunchModal('despesa', '${cat.id}')">
+            ${svgIcon("plus", 14)} Lançar
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderBills(containerId, items, spentByCat, isParcela) {
+  const el = document.getElementById(containerId);
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state" style="border:none">Nenhum item cadastrado neste mês.</div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(cat => {
+    const spent = spentByCat[cat.id] || 0;
+    const planned = Number(cat.planned) || 0;
+    const isPaid = spent >= planned && planned > 0;
+    const parcelaBadge = isParcela && cat.parcelaAtual && cat.parcelaTotal
+      ? `<span class="parcela-tag tabular">${cat.parcelaAtual}/${cat.parcelaTotal}</span>`
+      : "";
+
+    return `
+      <div class="bill-row">
+        <div class="bill-left">
+          <div class="cat-icon-box">${svgIcon(cat.icon, 18)}</div>
+          <div class="bill-info">
+            <div class="bill-name">${escapeHtml(cat.name)} ${parcelaBadge}</div>
+            <div class="bill-meta tabular">
+              Planejado: <strong>${fmtMoney(planned)}</strong>
+              ${spent > 0 ? ` • Pago: <strong>${fmtMoney(spent)}</strong>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="bill-right">
+          ${isPaid
+            ? `<span class="status-pill status-paid">${svgIcon("check", 13)} Pago</span>`
+            : `<button class="btn btn-sm btn-primary" onclick="quickPayBill('${cat.id}')">${svgIcon("check", 14)} Pagar</button>`
+          }
+          <button class="icon-btn" onclick="openCategoryModal('${cat.kind}', '${cat.id}')" title="Editar">
+            ${svgIcon("edit", 16)}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderExtrato() {
+  const mData = getMonthData();
+  const catSelect = document.getElementById("extrato-filter-cat");
+  const prevCatVal = catSelect.value;
+
+  const allCats = [
+    ...(mData ? mData.categories.map(c => ({ id: c.id, name: c.name })) : []),
+    ...(mData ? mData.incomes.map(i => ({ id: i.id, name: `Renda: ${i.name}` })) : []),
+    ...state.caixinhas.map(cx => ({ id: cx.id, name: `Caixinha: ${cx.name}` }))
+  ];
+
+  catSelect.innerHTML = `<option value="todas">Todas as categorias</option>` +
+    allCats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+  if ([...catSelect.options].some(o => o.value === prevCatVal)) {
+    catSelect.value = prevCatVal;
+  }
+
+  const timeline = document.getElementById("extrato-timeline");
+  if (!mData || !mData.transactions.length) {
+    timeline.innerHTML = `<div class="empty-state">Nenhum lançamento registrado neste mês ainda.</div>`;
+    return;
+  }
+
+  const search = document.getElementById("extrato-search").value.trim().toLowerCase();
+  const selectedCat = catSelect.value;
+
+  const filtered = mData.transactions
+    .filter(tx => extratoFilterType === "todos" || tx.type === extratoFilterType)
+    .filter(tx => selectedCat === "todas" || tx.categoryId === selectedCat)
+    .filter(tx => {
+      if (!search) return true;
+      const catName = resolveEntityName(mData, tx).toLowerCase();
+      return (tx.desc || "").toLowerCase().includes(search) || catName.includes(search);
+    })
+    .sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+
+  if (!filtered.length) {
+    timeline.innerHTML = `<div class="empty-state">Nenhum lançamento encontrado com esses filtros.</div>`;
+    return;
+  }
+
+  // Group by YYYY-MM-DD
+  const groups = {};
+  for (const tx of filtered) {
+    const dayKey = (tx.datetime || "").slice(0, 10) || "Sem data";
+    if (!groups[dayKey]) groups[dayKey] = [];
+    groups[dayKey].push(tx);
+  }
+
+  const todayStr = nowDatetimeLocal().slice(0, 10);
+  const yestDate = new Date();
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yestStr = `${yestDate.getFullYear()}-${String(yestDate.getMonth() + 1).padStart(2, "0")}-${String(yestDate.getDate()).padStart(2, "0")}`;
+
+  timeline.innerHTML = Object.entries(groups).map(([day, list]) => {
+    let dayLabel = day;
+    if (day === todayStr) dayLabel = "Hoje";
+    else if (day === yestStr) dayLabel = "Ontem";
+    else if (day.includes("-")) {
+      const [y, m, d] = day.split("-").map(Number);
+      dayLabel = new Date(y, m - 1, d).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+    }
+
+    const dayExpenseTotal = list
+      .filter(t => t.type === "despesa")
+      .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+    const rows = list.map(tx => {
+      const time = (tx.datetime || "").slice(11, 16) || "--:--";
+      const entityName = resolveEntityName(mData, tx);
+      const icon = resolveEntityIcon(mData, tx);
+      const sign = tx.type === "receita" || (tx.type === "caixinha" && tx.op === "resgatar") ? "+" : "-";
+      const subText = tx.desc ? `${escapeHtml(tx.desc)} • ${time}` : time;
+
+      return `
+        <div class="bill-row">
+          <div class="bill-left">
+            <div class="cat-icon-box">${svgIcon(icon, 18)}</div>
+            <div class="bill-info">
+              <div class="bill-name">${escapeHtml(entityName)}</div>
+              <div class="bill-meta">${subText}</div>
+            </div>
+          </div>
+          <div class="bill-right">
+            <span class="tx-amount tabular ${tx.type}">${sign} ${fmtMoney(tx.amount)}</span>
+            <button class="icon-btn" onclick="deleteTransaction('${tx.id}')" title="Excluir lançamento" aria-label="Excluir lançamento">
+              ${svgIcon("trash", 15)}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="timeline-day">
+        <div class="timeline-day-head">
+          <span>${dayLabel}</span>
+          ${dayExpenseTotal > 0 ? `<span class="tabular">Gasto no dia: ${fmtMoney(dayExpenseTotal)}</span>` : ""}
+        </div>
+        <div class="bills-list">${rows}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderRendasECaixinhas() {
+  const mData = getMonthData();
+  const metrics = computeMonthMetrics(mData);
+
+  // Rendas
+  const rendasEl = document.getElementById("list-rendas");
+  const incomes = mData ? mData.incomes : [];
+  if (!incomes.length) {
+    rendasEl.innerHTML = `<div class="empty-state" style="border:none">Nenhuma fonte de renda neste mês.</div>`;
+  } else {
+    rendasEl.innerHTML = incomes.map(inc => {
+      const rec = metrics.receivedByInc[inc.id] || 0;
+      const plan = Number(inc.planned) || 0;
+      const done = rec >= plan && plan > 0;
+      return `
+        <div class="bill-row">
+          <div class="bill-left">
+            <div class="cat-icon-box">${svgIcon(inc.icon || "briefcase", 18)}</div>
+            <div class="bill-info">
+              <div class="bill-name">${escapeHtml(inc.name)}</div>
+              <div class="bill-meta tabular">Previsto: <strong>${fmtMoney(plan)}</strong> • Recebido: <strong>${fmtMoney(rec)}</strong></div>
+            </div>
+          </div>
+          <div class="bill-right">
+            ${done
+              ? `<span class="status-pill status-paid">${svgIcon("check", 13)} Recebido</span>`
+              : `<button class="btn btn-sm btn-primary" onclick="quickReceiveIncome('${inc.id}')">${svgIcon("plus", 14)} Receber</button>`
+            }
+            <button class="icon-btn" onclick="openCategoryModal('renda', '${inc.id}')" title="Editar fonte">
+              ${svgIcon("edit", 16)}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Caixinhas
+  const totalCx = state.caixinhas.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+  document.getElementById("caixinhas-total-value").textContent = fmtMoney(totalCx);
+
+  const cxEl = document.getElementById("list-caixinhas");
+  if (!state.caixinhas.length) {
+    cxEl.innerHTML = `<div class="empty-state">Crie sua primeira caixinha para separar sua reserva.</div>`;
+  } else {
+    cxEl.innerHTML = state.caixinhas.map(cx => {
+      const bal = Number(cx.balance) || 0;
+      const goal = Number(cx.goal) || 0;
+      const pct = goal > 0 ? Math.min(100, Math.round((bal / goal) * 100)) : 0;
+
+      return `
+        <article class="envelope-card">
+          <div class="env-top">
+            <div class="env-title-wrap">
+              <div class="cat-icon-box">${svgIcon("piggy-bank", 18)}</div>
+              <div style="min-width:0">
+                <div class="env-name">${escapeHtml(cx.name)}</div>
+                <div class="env-planned tabular">${goal > 0 ? `Meta: ${fmtMoney(goal)} (${pct}%)` : "Sem meta definida"}</div>
+              </div>
+            </div>
+            <button class="icon-btn" onclick="openCaixinhaModal('${cx.id}')" title="Editar caixinha">
+              ${svgIcon("edit", 16)}
+            </button>
+          </div>
+          <div class="env-available-row">
+            <span class="env-available-label">Guardado</span>
+            <span class="env-available-value tabular">${fmtMoney(bal)}</span>
+          </div>
+          ${goal > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+          <div class="env-actions">
+            <button class="btn btn-sm btn-primary" style="flex:1" onclick="openLaunchModal('caixinha', '${cx.id}')">+ Movimentar</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+}
+
+function resolveEntityName(mData, tx) {
+  if (tx.type === "despesa") {
+    return mData.categories.find(c => c.id === tx.categoryId)?.name || "Despesa";
+  }
+  if (tx.type === "receita") {
+    return mData.incomes.find(i => i.id === tx.categoryId)?.name || "Receita";
+  }
+  const cxName = state.caixinhas.find(c => c.id === tx.categoryId)?.name || "Caixinha";
+  return `${tx.op === "resgatar" ? "Resgate" : "Aporte"} • ${cxName}`;
+}
+
+function resolveEntityIcon(mData, tx) {
+  if (tx.type === "despesa") {
+    return mData.categories.find(c => c.id === tx.categoryId)?.icon || "wallet";
+  }
+  if (tx.type === "receita") {
+    return mData.incomes.find(i => i.id === tx.categoryId)?.icon || "briefcase";
+  }
+  return "piggy-bank";
+}
+
+/* ---------- Ações Rápidas ---------- */
+function quickPayBill(catId) {
+  const mData = ensureMonthData();
+  const cat = mData.categories.find(c => c.id === catId);
+  if (!cat) return;
+  const metrics = computeMonthMetrics(mData);
+  const remaining = Math.max(0, (Number(cat.planned) || 0) - (metrics.spentByCat[catId] || 0));
+
+  mData.transactions.push({
+    id: uid(),
+    type: "despesa",
+    categoryId: catId,
+    amount: remaining > 0 ? remaining : Number(cat.planned) || 0,
+    desc: cat.kind === "parcela" && cat.parcelaAtual ? `Parcela ${cat.parcelaAtual}/${cat.parcelaTotal}` : "Pago",
+    datetime: nowDatetimeLocal()
+  });
+  saveState();
+  renderAll();
+  showToast(`${cat.name} marcado como pago!`);
+}
+
+function quickReceiveIncome(incId) {
+  const mData = ensureMonthData();
+  const inc = mData.incomes.find(i => i.id === incId);
+  if (!inc) return;
+  const metrics = computeMonthMetrics(mData);
+  const remaining = Math.max(0, (Number(inc.planned) || 0) - (metrics.receivedByInc[incId] || 0));
+  if (remaining <= 0) {
+    openLaunchModal("receita", incId);
+    return;
+  }
+
+  mData.transactions.push({
+    id: uid(),
+    type: "receita",
+    categoryId: incId,
+    amount: remaining,
+    desc: "Recebimento",
+    datetime: nowDatetimeLocal()
+  });
+  saveState();
+  renderAll();
+  showToast(`Receita "${inc.name}" registrada!`);
+}
+
+function deleteTransaction(txId) {
+  const mData = getMonthData();
+  if (!mData) return;
+  const idx = mData.transactions.findIndex(t => t.id === txId);
+  if (idx === -1) return;
+  const tx = mData.transactions[idx];
+
+  // Reverte saldo da caixinha se for movimentação de caixinha
+  if (tx.type === "caixinha") {
+    const cx = state.caixinhas.find(c => c.id === tx.categoryId);
+    if (cx) {
+      cx.balance = Number(cx.balance) + (tx.op === "resgatar" ? Number(tx.amount) : -Number(tx.amount));
+      if (cx.balance < 0) cx.balance = 0;
+    }
+  }
+
+  mData.transactions.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast("Lançamento removido.");
+}
+
+/* ---------- Virada de Mês Inteligente ---------- */
+function copyFromPreviousMonth() {
+  const prevKey = shiftMonthKey(currentMonth, -1);
+  let source = state.months[prevKey];
+  if (!source) {
+    // Pega o último mês existente caso o imediatamente anterior não exista
+    const keys = Object.keys(state.months).sort();
+    if (keys.length) source = state.months[keys[keys.length - 1]];
+  }
+  if (!source) {
+    ensureMonthData(currentMonth);
+    saveState();
+    renderAll();
+    return;
+  }
+
+  const nextCategories = [];
+  let finishedCount = 0;
+
+  for (const cat of source.categories) {
+    if (cat.kind === "parcela") {
+      const atual = Number(cat.parcelaAtual) || 1;
+      const total = Number(cat.parcelaTotal) || 1;
+      if (atual >= total) {
+        finishedCount++;
+        continue; // Parcela quitada sai automaticamente!
+      }
+      nextCategories.push({ ...cat, parcelaAtual: atual + 1 });
+    } else {
+      nextCategories.push({ ...cat });
+    }
+  }
+
+  state.months[currentMonth] = {
+    categories: nextCategories,
+    incomes: source.incomes.map(i => ({ ...i })),
+    transactions: []
+  };
+
+  saveState();
+  renderAll();
+  const extra = finishedCount > 0 ? ` (${finishedCount} parcela(s) quitada(s) removida(s)!)` : "";
+  showToast(`Mês iniciado com sucesso!${extra}`);
+}
+
+/* ---------- Modal: Lançamento Rápido ---------- */
+function openLaunchModal(type = "despesa", preselectId = "") {
+  ensureMonthData();
+  launchType = type;
+  document.getElementById("launch-amount").value = "";
+  document.getElementById("launch-desc").value = "";
+  document.getElementById("launch-datetime").value = nowDatetimeLocal();
+
+  updateLaunchTypeUI(preselectId);
+  openModal("modal-launch");
+  setTimeout(() => document.getElementById("launch-amount").focus(), 60);
+}
+
+function updateLaunchTypeUI(preselectId = "") {
+  document.querySelectorAll("#launch-type-group .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.ltype === launchType);
+  });
+
+  const mData = ensureMonthData();
+  const select = document.getElementById("launch-category");
+  const label = document.getElementById("launch-category-label");
+  const cxOpGroup = document.getElementById("launch-caixinha-op-group");
+
+  if (launchType === "despesa") {
+    label.textContent = "Categoria da despesa";
+    cxOpGroup.classList.add("hidden");
+    select.innerHTML = mData.categories.map(c =>
+      `<option value="${c.id}">${escapeHtml(c.name)} (${fmtMoney(c.planned)})</option>`
+    ).join("");
+  } else if (launchType === "receita") {
+    label.textContent = "Fonte de renda";
+    cxOpGroup.classList.add("hidden");
+    select.innerHTML = mData.incomes.map(i =>
+      `<option value="${i.id}">${escapeHtml(i.name)}</option>`
+    ).join("");
+  } else {
+    label.textContent = "Caixinha";
+    cxOpGroup.classList.remove("hidden");
+    select.innerHTML = state.caixinhas.map(c =>
+      `<option value="${c.id}">${escapeHtml(c.name)} (Saldo: ${fmtMoney(c.balance)})</option>`
+    ).join("");
+  }
+
+  if (preselectId && [...select.options].some(o => o.value === preselectId)) {
+    select.value = preselectId;
+  }
+  updateLaunchPreview();
+}
+
+function updateLaunchPreview() {
+  const preview = document.getElementById("launch-preview");
+  if (launchType !== "despesa") {
+    preview.classList.add("hidden");
+    return;
+  }
+  const mData = getMonthData();
+  const catId = document.getElementById("launch-category").value;
+  const cat = mData?.categories.find(c => c.id === catId);
+  if (!cat) {
+    preview.classList.add("hidden");
+    return;
+  }
+  const val = parseFloat(document.getElementById("launch-amount").value) || 0;
+  const metrics = computeMonthMetrics(mData);
+  const currentSpent = metrics.spentByCat[catId] || 0;
+  const afterAvail = (Number(cat.planned) || 0) - (currentSpent + val);
+
+  preview.classList.remove("hidden", "over");
+  if (afterAvail >= 0) {
+    preview.innerHTML = `Após este lançamento, restam <strong>${fmtMoney(afterAvail)}</strong> disponíveis em <strong>${escapeHtml(cat.name)}</strong>.`;
+  } else {
+    preview.classList.add("over");
+    preview.innerHTML = `Atenção: este lançamento ultrapassa a meta de <strong>${escapeHtml(cat.name)}</strong> em <strong>${fmtMoney(Math.abs(afterAvail))}</strong>.`;
+  }
+}
+
+document.getElementById("form-launch").addEventListener("submit", e => {
+  e.preventDefault();
+  const amount = parseFloat(document.getElementById("launch-amount").value);
+  const categoryId = document.getElementById("launch-category").value;
+  const desc = document.getElementById("launch-desc").value.trim();
+  const datetime = document.getElementById("launch-datetime").value || nowDatetimeLocal();
+
+  if (!amount || amount <= 0 || !categoryId) return;
+
+  const mData = ensureMonthData();
+  const tx = { id: uid(), type: launchType, categoryId, amount, desc, datetime };
+
+  if (launchType === "caixinha") {
+    const op = document.getElementById("launch-caixinha-op").value;
+    tx.op = op;
+    const cx = state.caixinhas.find(c => c.id === categoryId);
+    if (cx) {
+      cx.balance = Math.max(0, (Number(cx.balance) || 0) + (op === "resgatar" ? -amount : amount));
+    }
+  }
+
+  mData.transactions.push(tx);
+  saveState();
+  closeModal("modal-launch");
+  renderAll();
+  showToast("Lançamento salvo em tempo real!");
+});
+
+/* ---------- Modal: Categoria / Renda ---------- */
+function openCategoryModal(kind, editId = "") {
+  const mData = ensureMonthData();
+  document.getElementById("cat-id").value = editId;
+  document.getElementById("cat-kind").value = kind;
+
+  const titleMap = {
+    envelope: editId ? "Editar envelope" : "Novo envelope",
+    fixa: editId ? "Editar conta fixa" : "Nova conta fixa",
+    parcela: editId ? "Editar parcela" : "Nova parcela",
+    renda: editId ? "Editar fonte de renda" : "Nova fonte de renda"
+  };
+  document.getElementById("modal-cat-title").textContent = titleMap[kind] || "Categoria";
+  document.getElementById("cat-parcela-fields").classList.toggle("hidden", kind !== "parcela");
+
+  let item = null;
+  if (editId) {
+    item = kind === "renda"
+      ? mData.incomes.find(i => i.id === editId)
+      : mData.categories.find(c => c.id === editId);
+  }
+
+  document.getElementById("cat-name").value = item ? item.name : "";
+  document.getElementById("cat-planned").value = item ? item.planned : "";
+  document.getElementById("cat-parcela-atual").value = item?.parcelaAtual || 1;
+  document.getElementById("cat-parcela-total").value = item?.parcelaTotal || 6;
+
+  const selectedIcon = item?.icon || (kind === "renda" ? "briefcase" : kind === "parcela" ? "credit-card" : "shopping-cart");
+  renderIconPicker(selectedIcon);
+
+  const delBtn = document.getElementById("btn-delete-cat");
+  delBtn.classList.toggle("hidden", !editId);
+
+  openModal("modal-category");
+}
+
+function renderIconPicker(selected) {
+  const picker = document.getElementById("cat-icon-picker");
+  document.getElementById("cat-icon").value = selected;
+  picker.innerHTML = PICKER_ICONS.map(name => `
+    <button type="button" class="icon-option ${name === selected ? "selected" : ""}" data-pick-icon="${name}" title="${name}">
+      ${svgIcon(name, 18)}
+    </button>
+  `).join("");
+
+  picker.querySelectorAll(".icon-option").forEach(btn => {
+    btn.addEventListener("click", () => {
+      picker.querySelectorAll(".icon-option").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      document.getElementById("cat-icon").value = btn.dataset.pickIcon;
+    });
+  });
+}
+
+document.getElementById("form-category").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("cat-id").value;
+  const kind = document.getElementById("cat-kind").value;
+  const name = document.getElementById("cat-name").value.trim();
+  const planned = parseFloat(document.getElementById("cat-planned").value) || 0;
+  const icon = document.getElementById("cat-icon").value || "wallet";
+
+  if (!name) return;
+  const mData = ensureMonthData();
+
+  if (kind === "renda") {
+    if (id) {
+      const inc = mData.incomes.find(i => i.id === id);
+      if (inc) Object.assign(inc, { name, planned, icon });
+    } else {
+      mData.incomes.push({ id: "inc_" + uid(), name, planned, icon });
+    }
+  } else {
+    const payload = { name, kind, planned, icon };
+    if (kind === "parcela") {
+      payload.parcelaAtual = parseInt(document.getElementById("cat-parcela-atual").value, 10) || 1;
+      payload.parcelaTotal = parseInt(document.getElementById("cat-parcela-total").value, 10) || 1;
+    }
+    if (id) {
+      const cat = mData.categories.find(c => c.id === id);
+      if (cat) Object.assign(cat, payload);
+    } else {
+      mData.categories.push({ id: "cat_" + uid(), ...payload });
+    }
+  }
+
+  saveState();
+  closeModal("modal-category");
+  renderAll();
+  showToast("Salvo com sucesso!");
+});
+
+document.getElementById("btn-delete-cat").addEventListener("click", () => {
+  const id = document.getElementById("cat-id").value;
+  const kind = document.getElementById("cat-kind").value;
+  const mData = getMonthData();
+  if (!mData || !id) return;
+
+  if (kind === "renda") {
+    mData.incomes = mData.incomes.filter(i => i.id !== id);
+  } else {
+    mData.categories = mData.categories.filter(c => c.id !== id);
+  }
+  saveState();
+  closeModal("modal-category");
+  renderAll();
+  showToast("Item removido.");
+});
+
+/* ---------- Modal: Caixinha ---------- */
+function openCaixinhaModal(editId = "") {
+  const cx = editId ? state.caixinhas.find(c => c.id === editId) : null;
+  document.getElementById("cx-id").value = editId;
+  document.getElementById("modal-caixinha-title").textContent = cx ? "Editar caixinha" : "Nova caixinha";
+  document.getElementById("cx-name").value = cx ? cx.name : "";
+  document.getElementById("cx-balance").value = cx ? cx.balance : 0;
+  document.getElementById("cx-goal").value = cx && cx.goal ? cx.goal : "";
+  document.getElementById("btn-delete-cx").classList.toggle("hidden", !cx);
+  openModal("modal-caixinha");
+}
+
+document.getElementById("form-caixinha").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("cx-id").value;
+  const name = document.getElementById("cx-name").value.trim();
+  const balance = parseFloat(document.getElementById("cx-balance").value) || 0;
+  const goal = parseFloat(document.getElementById("cx-goal").value) || 0;
+  if (!name) return;
+
+  if (id) {
+    const cx = state.caixinhas.find(c => c.id === id);
+    if (cx) Object.assign(cx, { name, balance, goal });
+  } else {
+    state.caixinhas.push({ id: "cx_" + uid(), name, balance, goal });
+  }
+
+  saveState();
+  closeModal("modal-caixinha");
+  renderAll();
+  showToast("Caixinha salva!");
+});
+
+document.getElementById("btn-delete-cx").addEventListener("click", () => {
+  const id = document.getElementById("cx-id").value;
+  state.caixinhas = state.caixinhas.filter(c => c.id !== id);
+  saveState();
+  closeModal("modal-caixinha");
+  renderAll();
+  showToast("Caixinha removida.");
+});
+
+/* ---------- Exportar / Importar ---------- */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meu-caixa-backup-${nowMonthKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Backup JSON baixado!");
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || !parsed.months) throw new Error("Formato inválido");
+      state = parsed;
+      saveState();
+      closeModal("modal-settings");
+      renderAll();
+      showToast("Backup restaurado com sucesso!");
+    } catch {
+      showToast("Arquivo JSON inválido.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportMonthCSV() {
+  const mData = getMonthData();
+  if (!mData || !mData.transactions.length) {
+    showToast("Não há lançamentos neste mês para exportar.");
+    return;
+  }
+  const header = ["Data", "Hora", "Tipo", "Categoria", "Descrição", "Valor"];
+  const lines = [header.join(";")];
+
+  for (const tx of mData.transactions) {
+    const [d, t] = (tx.datetime || " ").split("T");
+    const catName = resolveEntityName(mData, tx).replace(/;/g, ",");
+    const desc = (tx.desc || "").replace(/;/g, ",");
+    const val = String(Number(tx.amount).toFixed(2)).replace(".", ",");
+    lines.push([d, t || "", tx.type, catName, desc, val].join(";"));
+  }
+
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meu-caixa-${currentMonth}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("CSV exportado para Excel/Sheets!");
+}
+
+/* ---------- Tema & Modais & Navegação ---------- */
+function openModal(id) {
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add("hidden");
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById(`view-${tab}`).classList.add("active");
+  document.querySelectorAll(".nav-item[data-tab]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tab);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem(THEME_KEY, theme);
+  document.getElementById("btn-theme").innerHTML = svgIcon(theme === "dark" ? "sun" : "moon", 18);
+}
+
+function initStaticIcons() {
+  document.getElementById("btn-prev-month").innerHTML = svgIcon("chevron-left", 18);
+  document.getElementById("btn-next-month").innerHTML = svgIcon("chevron-right", 18);
+  document.getElementById("btn-settings").innerHTML = svgIcon("sliders", 18);
+
+  document.querySelectorAll("[data-icon]").forEach(el => {
+    const name = el.dataset.icon;
+    const size = el.closest(".nav-fab") ? 24 : 20;
+    el.innerHTML = svgIcon(name, size);
+  });
+
+  document.querySelectorAll(".modal-close").forEach(btn => {
+    btn.innerHTML = svgIcon("x", 18);
+  });
+}
+
+function bindEvents() {
+  // Month navigation
+  document.getElementById("btn-prev-month").addEventListener("click", () => {
+    currentMonth = shiftMonthKey(currentMonth, -1);
+    renderAll();
+  });
+  document.getElementById("btn-next-month").addEventListener("click", () => {
+    currentMonth = shiftMonthKey(currentMonth, 1);
+    renderAll();
+  });
+
+  // Empty month actions
+  document.getElementById("btn-copy-prev-month").addEventListener("click", copyFromPreviousMonth);
+  document.getElementById("btn-start-blank-month").addEventListener("click", () => {
+    ensureMonthData(currentMonth);
+    saveState();
+    renderAll();
+  });
+
+  // Bottom nav
+  document.querySelectorAll(".nav-item[data-tab]").forEach(btn => {
+    btn.addEventListener("click", () => setTab(btn.dataset.tab));
+  });
+  document.getElementById("btn-open-launch").addEventListener("click", () => openLaunchModal("despesa"));
+  document.getElementById("btn-settings").addEventListener("click", () => openModal("modal-settings"));
+  document.getElementById("btn-nav-settings").addEventListener("click", () => openModal("modal-settings"));
+
+  // Theme
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") || "light";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  // Add category buttons
+  document.querySelectorAll("[data-add-cat]").forEach(btn => {
+    btn.addEventListener("click", () => openCategoryModal(btn.dataset.addCat));
+  });
+  document.getElementById("btn-add-renda").addEventListener("click", () => openCategoryModal("renda"));
+  document.getElementById("btn-add-caixinha").addEventListener("click", () => openCaixinhaModal());
+
+  // Launch modal interactions
+  document.querySelectorAll("#launch-type-group .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      launchType = btn.dataset.ltype;
+      updateLaunchTypeUI();
+    });
+  });
+  document.getElementById("launch-amount").addEventListener("input", updateLaunchPreview);
+  document.getElementById("launch-category").addEventListener("change", updateLaunchPreview);
+
+  // Extrato filters
+  document.querySelectorAll("#extrato-type-chips .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#extrato-type-chips .chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      extratoFilterType = chip.dataset.filterType;
+      renderExtrato();
+    });
+  });
+  document.getElementById("extrato-filter-cat").addEventListener("change", renderExtrato);
+  document.getElementById("extrato-search").addEventListener("input", renderExtrato);
+
+  // Settings / Backup
+  document.getElementById("btn-export-json").addEventListener("click", exportJSON);
+  document.getElementById("btn-export-csv").addEventListener("click", exportMonthCSV);
+  document.getElementById("btn-export-csv-inline").addEventListener("click", exportMonthCSV);
+  document.getElementById("input-import-json").addEventListener("change", e => {
+    if (e.target.files[0]) importJSON(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.getElementById("btn-reset-demo").addEventListener("click", () => {
+    if (confirm("Tem certeza que deseja apagar todos os dados salvos neste navegador?")) {
+      state = createEmptyData();
+      currentMonth = nowMonthKey();
+      saveState();
+      closeModal("modal-settings");
+      renderAll();
+      showToast("Todos os dados foram limpos.");
+    }
+  });
+
+  // Close modals
+  document.querySelectorAll("[data-close-modal]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+  });
+  document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) backdrop.classList.add("hidden");
+    });
+  });
+}
+
+/* ---------- Inicialização ---------- */
+initStaticIcons();
+const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+applyTheme(savedTheme);
+bindEvents();
+renderAll();
