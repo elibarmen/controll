@@ -1193,3 +1193,256 @@ svg {
   box-shadow: var(--shadow-lg), var(--glow-yellow);
   animation: fadeIn 0.2s ease;
 }
+/* =========================================================
+   SELETOR DE TEMAS & PALETAS EXTRAS
+   ========================================================= */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border, rgba(255, 255, 255, 0.12));
+  background: var(--surface, rgba(255, 255, 255, 0.04));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-option:hover {
+  transform: translateY(-2px);
+}
+
+.theme-option.active {
+  border-color: var(--accent, #38bdf8);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #38bdf8) 28%, transparent);
+}
+
+.theme-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.theme-option strong {
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+
+.theme-option span {
+  font-size: 0.76rem;
+  opacity: 0.72;
+}
+
+/* ---------- TEMA 2: BANCO DIGITAL (Clean Claro) ---------- */
+[data-theme="banco"] {
+  --bg: #f4f6fa;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+  --primary: #2563eb;
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+}
+
+[data-theme="banco"] body {
+  background: #f4f6fa !important;
+  background-image: none !important;
+  color: #0f172a !important;
+}
+
+[data-theme="banco"] .topbar,
+[data-theme="banco"] .bottom-nav,
+[data-theme="banco"] .kpi-card,
+[data-theme="banco"] .summary-bar-card,
+[data-theme="banco"] .envelope-card,
+[data-theme="banco"] .bills-list,
+[data-theme="banco"] .caixinhas-total-card,
+[data-theme="banco"] .modal-card,
+[data-theme="banco"] .empty-month-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+  color: #0f172a !important;
+}
+
+[data-theme="banco"] .kpi-value,
+[data-theme="banco"] .brand-title,
+[data-theme="banco"] .section-title {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+[data-theme="banco"] .kpi-highlight .kpi-value {
+  color: #2563eb !important;
+}
+
+[data-theme="banco"] .btn-primary,
+[data-theme="banco"] .nav-fab,
+[data-theme="banco"] .chip.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+}
+
+[data-theme="banco"] .input-field,
+[data-theme="banco"] .icon-btn,
+[data-theme="banco"] .month-switcher {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* ---------- TEMA 3: EXECUTIVO DARK (Grafite & Esmeralda) ---------- */
+[data-theme="executivo"] {
+  --bg: #111418;
+  --bg-elevated: #181c22;
+  --surface: #181c22;
+  --surface-2: #222730;
+  --card: #181c22;
+  --border: #2a313c;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --primary: #10b981;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #f87171;
+}
+
+[data-theme="executivo"] body {
+  background: #111418 !important;
+  background-image: none !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme="executivo"] .topbar,
+[data-theme="executivo"] .bottom-nav,
+[data-theme="executivo"] .kpi-card,
+[data-theme="executivo"] .summary-bar-card,
+[data-theme="executivo"] .envelope-card,
+[data-theme="executivo"] .bills-list,
+[data-theme="executivo"] .caixinhas-total-card,
+[data-theme="executivo"] .modal-card,
+[data-theme="executivo"] .empty-month-card {
+  background: #181c22 !important;
+  border-color: #2a313c !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme="executivo"] .kpi-value,
+[data-theme="executivo"] .brand-title,
+[data-theme="executivo"] .section-title {
+  text-shadow: none !important;
+}
+
+[data-theme="executivo"] .kpi-highlight .kpi-value {
+  color: #10b981 !important;
+}
+
+[data-theme="executivo"] .btn-primary,
+[data-theme="executivo"] .nav-fab,
+[data-theme="executivo"] .chip.active {
+  background: #10b981 !important;
+  color: #052e16 !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25) !important;
+}
+
+[data-theme="executivo"] .input-field,
+[data-theme="executivo"] .icon-btn,
+[data-theme="executivo"] .month-switcher {
+  background: #111418 !important;
+  border-color: #2a313c !important;
+  color: #f1f5f9 !important;
+}
+
+/* ---------- TEMA 4: MINIMALISTA PAPEL (Bege & Terracota) ---------- */
+[data-theme="papel"] {
+  --bg: #f6f1e9;
+  --bg-elevated: #fffdf9;
+  --surface: #fffdf9;
+  --surface-2: #ede5d8;
+  --card: #fffdf9;
+  --border: #dfd5c5;
+  --text: #292524;
+  --text-muted: #78716c;
+  --accent: #c2410c;
+  --accent-soft: rgba(194, 65, 12, 0.12);
+  --primary: #c2410c;
+  --success: #4d7c0f;
+  --warning: #b45309;
+  --danger: #b91c1c;
+}
+
+[data-theme="papel"] body {
+  background: #f6f1e9 !important;
+  background-image: none !important;
+  color: #292524 !important;
+}
+
+[data-theme="papel"] .topbar,
+[data-theme="papel"] .bottom-nav,
+[data-theme="papel"] .kpi-card,
+[data-theme="papel"] .summary-bar-card,
+[data-theme="papel"] .envelope-card,
+[data-theme="papel"] .bills-list,
+[data-theme="papel"] .caixinhas-total-card,
+[data-theme="papel"] .modal-card,
+[data-theme="papel"] .empty-month-card {
+  background: #fffdf9 !important;
+  border-color: #dfd5c5 !important;
+  box-shadow: 0 3px 12px rgba(41, 37, 36, 0.05) !important;
+  color: #292524 !important;
+}
+
+[data-theme="papel"] .kpi-value,
+[data-theme="papel"] .brand-title,
+[data-theme="papel"] .section-title {
+  color: #292524 !important;
+  text-shadow: none !important;
+}
+
+[data-theme="papel"] .kpi-highlight .kpi-value {
+  color: #c2410c !important;
+}
+
+[data-theme="papel"] .btn-primary,
+[data-theme="papel"] .nav-fab,
+[data-theme="papel"] .chip.active {
+  background: #c2410c !important;
+  color: #fffdf9 !important;
+  border-color: #c2410c !important;
+  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.22) !important;
+}
+
+[data-theme="papel"] .input-field,
+[data-theme="papel"] .icon-btn,
+[data-theme="papel"] .month-switcher {
+  background: #f6f1e9 !important;
+  border-color: #d6cab7 !important;
+  color: #292524 !important;
+}

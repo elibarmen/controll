@@ -38,6 +38,7 @@ const ICONS = {
   "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   "eye": '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
   "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   "check": '<path d="M20 6 9 17l-5-5"/>',
   "trash": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -230,9 +231,7 @@ function computeMonthMetrics(mData) {
       receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
     } else if (tx.type === "caixinha") {
       if (tx.op === "resgatar") {
-        // Entra como entrada real do mês
         rendaReal += val;
-        // Se for empréstimo do cofrinho, soma também na renda prevista do mês atual
         if (tx.isLoanDisbursement || (tx.desc || "").startsWith("Empréstimo cofrinho")) {
           loanIncomePlan += val;
         }
@@ -1312,7 +1311,52 @@ function exportMonthCSV() {
   showToast("CSV exportado para Excel/Sheets!");
 }
 
-/* ---------- Tema & Modais & Navegação ---------- */
+/* ---------- Temas, Modais & Navegação ---------- */
+const THEMES = [
+  { id: "neon", name: "Neon Retrô", desc: "Preto profundo e neon", meta: "#07070d", swatches: ["#07070d", "#38bdf8", "#facc15"] },
+  { id: "banco", name: "Banco Digital", desc: "Claro, limpo e moderno", meta: "#f4f6fa", swatches: ["#f4f6fa", "#ffffff", "#2563eb"] },
+  { id: "executivo", name: "Executivo Dark", desc: "Grafite fosco e esmeralda", meta: "#111418", swatches: ["#111418", "#181c22", "#10b981"] },
+  { id: "papel", name: "Minimalista Papel", desc: "Bege quente e terracota", meta: "#f6f1e9", swatches: ["#f6f1e9", "#fffdf9", "#c2410c"] }
+];
+
+function applyTheme(themeId) {
+  const valid = THEMES.find(t => t.id === themeId) || THEMES[0];
+  document.documentElement.setAttribute("data-theme", valid.id);
+  localStorage.setItem(THEME_KEY, valid.id);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", valid.meta);
+
+  const btnTheme = document.getElementById("btn-theme");
+  if (btnTheme) {
+    btnTheme.innerHTML = svgIcon("palette", 18);
+    btnTheme.title = `Tema: ${valid.name}`;
+  }
+  renderThemePicker(valid.id);
+}
+
+function renderThemePicker(activeId) {
+  const grid = document.getElementById("theme-grid");
+  if (!grid) return;
+  grid.innerHTML = THEMES.map(t => `
+    <button type="button" class="theme-option ${t.id === activeId ? "active" : ""}" data-select-theme="${t.id}">
+      <div class="theme-swatches">
+        ${t.swatches.map(c => `<span class="theme-swatch" style="background:${c}"></span>`).join("")}
+      </div>
+      <strong>${t.name}</strong>
+      <span>${t.desc}</span>
+    </button>
+  `).join("");
+
+  grid.querySelectorAll("[data-select-theme]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.selectTheme);
+      closeModal("modal-themes");
+      showToast(`Tema "${THEMES.find(x => x.id === btn.dataset.selectTheme)?.name}" ativado!`);
+    });
+  });
+}
+
 function openModal(id) {
   document.getElementById(id).classList.remove("hidden");
 }
@@ -1329,12 +1373,6 @@ function setTab(tab) {
     btn.classList.toggle("active", btn.dataset.tab === tab);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem(THEME_KEY, theme);
-  document.getElementById("btn-theme").innerHTML = svgIcon(theme === "dark" ? "sun" : "moon", 18);
 }
 
 function initStaticIcons() {
@@ -1385,10 +1423,9 @@ function bindEvents() {
   document.getElementById("btn-settings").addEventListener("click", () => openModal("modal-settings"));
   document.getElementById("btn-nav-settings").addEventListener("click", () => openModal("modal-settings"));
 
-  // Theme
+  // Theme modal
   document.getElementById("btn-theme").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") || "light";
-    applyTheme(cur === "dark" ? "light" : "dark");
+    openModal("modal-themes");
   });
 
   // Add category buttons
@@ -1457,7 +1494,7 @@ function bindEvents() {
 
 /* ---------- Inicialização ---------- */
 initStaticIcons();
-const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+const savedTheme = localStorage.getItem(THEME_KEY) || "neon";
 applyTheme(savedTheme);
 bindEvents();
 renderAll();
