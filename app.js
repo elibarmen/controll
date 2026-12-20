@@ -217,7 +217,8 @@ function computeMonthMetrics(mData) {
   const receivedByInc = {};
   let despesaReal = 0;
   let rendaReal = 0;
-  let caixinhaNet = 0; // guardar (+) tira do saldo disponível; resgatar (-) devolve ao saldo
+  let caixinhaOut = 0; // dinheiro que sai do saldo para a caixinha (aportes e devolução de empréstimo)
+  let loanIncomePlan = 0; // empréstimo do cofrinho conta como renda extra no planejamento do mês
 
   for (const tx of mData.transactions) {
     const val = Number(tx.amount) || 0;
@@ -229,9 +230,14 @@ function computeMonthMetrics(mData) {
       receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
     } else if (tx.type === "caixinha") {
       if (tx.op === "resgatar") {
-        caixinhaNet -= val;
+        // Entra como entrada real do mês
+        rendaReal += val;
+        // Se for empréstimo do cofrinho, soma também na renda prevista do mês atual
+        if (tx.isLoanDisbursement || (tx.desc || "").startsWith("Empréstimo cofrinho")) {
+          loanIncomePlan += val;
+        }
       } else {
-        caixinhaNet += val;
+        caixinhaOut += val;
         if (tx.loanCatId) {
           spentByCat[tx.loanCatId] = (spentByCat[tx.loanCatId] || 0) + val;
         } else if (tx.investCatId) {
@@ -248,9 +254,9 @@ function computeMonthMetrics(mData) {
     }
   }
 
-  const rendaPlan = mData.incomes.reduce((acc, i) => acc + (Number(i.planned) || 0), 0);
+  const rendaPlan = mData.incomes.reduce((acc, i) => acc + (Number(i.planned) || 0), 0) + loanIncomePlan;
   const despesaPlan = mData.categories.reduce((acc, c) => acc + (Number(c.planned) || 0), 0);
-  const totalOutReal = despesaReal + Math.max(0, caixinhaNet);
+  const totalOutReal = despesaReal + caixinhaOut;
 
   return {
     rendaPlan,
@@ -258,9 +264,9 @@ function computeMonthMetrics(mData) {
     despesaPlan,
     despesaReal: totalOutReal,
     rawDespesaReal: despesaReal,
-    caixinhaNet,
+    caixinhaNet: caixinhaOut,
     saldoPlan: rendaPlan - despesaPlan,
-    saldoReal: rendaReal - despesaReal - caixinhaNet,
+    saldoReal: rendaReal - totalOutReal,
     spentByCat,
     receivedByInc
   };
@@ -915,12 +921,13 @@ document.getElementById("form-loan").addEventListener("submit", e => {
   const sim = calcPriceLoan(amount, rate, installments);
   const mData = ensureMonthData(currentMonth);
 
-  // 1. Retira da Caixinha e entra no Saldo em Tempo Real do mês atual
+  // 1. Retira da Caixinha e entra no Saldo em Tempo Real + Entradas do mês atual
   cx.balance = Math.max(0, Math.round(((Number(cx.balance) || 0) - amount) * 100) / 100);
   mData.transactions.push({
     id: uid(),
     type: "caixinha",
     op: "resgatar",
+    isLoanDisbursement: true,
     categoryId: cx.id,
     amount,
     desc: `Empréstimo cofrinho (${sim.n}x • ${rate}% a.m.)`,
