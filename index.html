@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Meu Caixa — Controle em Tempo Real</title>
-  <meta name="description" content="Controle financeiro pessoal em tempo real com envelopes, contas fixas, parcelas e caixinhas." />
-  <meta name="theme-color" content="#2f6b4f" />
+  <meta name="description" content="Controle financeiro pessoal em tempo real com envelopes, investimentos, contas fixas, parcelas e caixinhas." />
+  <meta name="theme-color" content="#07070d" />
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,7 @@
             <span id="current-month-label" class="month-label">Dez 2026</span>
             <button id="btn-next-month" class="icon-btn" title="Próximo mês" aria-label="Próximo mês"></button>
           </div>
-          <button id="btn-theme" class="icon-btn" title="Alternar tema" aria-label="Alternar modo claro/escuro"></button>
+          <button id="btn-theme" class="icon-btn" title="Alternar tema" aria-label="Alternar tema"></button>
           <button id="btn-settings" class="icon-btn" title="Backup e opções" aria-label="Backup e opções"></button>
         </div>
       </div>
@@ -47,11 +47,11 @@
     <main class="main-content">
       <!-- TAB 1: PAINEL -->
       <section id="view-painel" class="view active" aria-label="Painel do mês">
-        <!-- Empty month banner (shown when switching to a month with no budget yet) -->
+        <!-- Empty month banner -->
         <div id="empty-month-banner" class="empty-month-card hidden">
           <div class="empty-month-text">
             <h3>Novo mês sem planejamento</h3>
-            <p>Deseja copiar seus envelopes, contas fixas, rendas e avançar automaticamente as parcelas do mês anterior?</p>
+            <p>Deseja copiar seus envelopes, investimentos, contas fixas, rendas e avançar automaticamente as parcelas do mês anterior?</p>
           </div>
           <div class="empty-month-actions">
             <button id="btn-copy-prev-month" class="btn btn-primary">Copiar mês anterior e avançar parcelas</button>
@@ -99,7 +99,7 @@
               <div id="summary-progress-fill" class="progress-fill" style="width: 0%"></div>
             </div>
             <div class="summary-bar-footer">
-              <span id="summary-spent-text">R$ 0,00 gastos</span>
+              <span id="summary-spent-text">R$ 0,00 gastos/aportados</span>
               <span id="summary-left-text">Restam R$ 0,00 planejados</span>
             </div>
           </div>
@@ -115,6 +115,18 @@
             <button class="btn btn-sm btn-outline" data-add-cat="envelope">+ Novo envelope</button>
           </div>
           <div id="list-envelopes" class="envelopes-grid"></div>
+        </div>
+
+        <!-- Section: Investimentos / Cofrinho -->
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Investimentos / Cofrinho</h2>
+              <p class="section-sub">Desconta do orçamento e credita automaticamente na caixinha</p>
+            </div>
+            <button class="btn btn-sm btn-outline" data-add-cat="investimento">+ Novo aporte</button>
+          </div>
+          <div id="list-investimentos" class="bills-list"></div>
         </div>
 
         <!-- Section: Contas Fixas -->
@@ -276,7 +288,7 @@
     </div>
   </div>
 
-  <!-- MODAL: CATEGORIA / CONTA / PARCELA / RENDA -->
+  <!-- MODAL: CATEGORIA / INVESTIMENTO / CONTA / PARCELA / RENDA -->
   <div id="modal-category" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cat-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -289,12 +301,17 @@
 
         <div class="form-group">
           <label for="cat-name">Nome</label>
-          <input type="text" id="cat-name" class="input-field" placeholder="Ex: Supermercado, Internet, Tênis..." required maxlength="50" />
+          <input type="text" id="cat-name" class="input-field" placeholder="Ex: Supermercado, Reserva, Internet..." required maxlength="50" />
         </div>
 
         <div class="form-group">
           <label for="cat-planned">Valor planejado no mês (R$)</label>
           <input type="number" id="cat-planned" class="input-field tabular" step="0.01" min="0" placeholder="0,00" required />
+        </div>
+
+        <div id="cat-caixinha-field" class="form-group hidden">
+          <label for="cat-caixinha-id">Destino (Caixinha)</label>
+          <select id="cat-caixinha-id" class="input-field"></select>
         </div>
 
         <div id="cat-parcela-fields" class="form-row hidden">

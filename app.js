@@ -24,6 +24,7 @@ const ICONS = {
   "car": '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
   "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
   "piggy-bank": '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
   "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
   "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
@@ -44,9 +45,9 @@ const ICONS = {
 };
 
 const PICKER_ICONS = [
-  "shopping-cart", "fuel", "baby", "utensils", "sparkles", "shopping-bag",
-  "home", "heart-pulse", "wifi", "smartphone", "droplet", "tv",
-  "car", "credit-card", "briefcase", "gift", "piggy-bank", "wallet"
+  "piggy-bank", "trending-up", "shopping-cart", "fuel", "baby", "utensils",
+  "sparkles", "shopping-bag", "home", "heart-pulse", "wifi", "smartphone",
+  "droplet", "tv", "car", "credit-card", "briefcase", "wallet"
 ];
 
 function svgIcon(name, size = 18) {
@@ -162,7 +163,7 @@ function computeMonthMetrics(mData) {
     return {
       rendaPlan: 0, rendaReal: 0,
       despesaPlan: 0, despesaReal: 0,
-      caixinhaNet: 0,
+      rawDespesaReal: 0, caixinhaNet: 0,
       saldoPlan: 0, saldoReal: 0,
       spentByCat: {}, receivedByInc: {}
     };
@@ -183,19 +184,35 @@ function computeMonthMetrics(mData) {
       rendaReal += val;
       receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
     } else if (tx.type === "caixinha") {
-      if (tx.op === "resgatar") caixinhaNet -= val;
-      else caixinhaNet += val;
+      if (tx.op === "resgatar") {
+        caixinhaNet -= val;
+      } else {
+        caixinhaNet += val;
+        // Vincula o aporte ao item de Investimento do mês (se houver)
+        if (tx.investCatId) {
+          spentByCat[tx.investCatId] = (spentByCat[tx.investCatId] || 0) + val;
+        } else {
+          const linkedInv = mData.categories.find(
+            c => c.kind === "investimento" && c.caixinhaId === tx.categoryId
+          );
+          if (linkedInv) {
+            spentByCat[linkedInv.id] = (spentByCat[linkedInv.id] || 0) + val;
+          }
+        }
+      }
     }
   }
 
   const rendaPlan = mData.incomes.reduce((acc, i) => acc + (Number(i.planned) || 0), 0);
+  // Inclui envelopes, investimentos, contas fixas e parcelas no planejado do mês
   const despesaPlan = mData.categories.reduce((acc, c) => acc + (Number(c.planned) || 0), 0);
+  const totalOutReal = despesaReal + Math.max(0, caixinhaNet);
 
   return {
     rendaPlan,
     rendaReal,
     despesaPlan,
-    despesaReal: despesaReal + Math.max(0, caixinhaNet),
+    despesaReal: totalOutReal,
     rawDespesaReal: despesaReal,
     caixinhaNet,
     saldoPlan: rendaPlan - despesaPlan,
@@ -223,7 +240,7 @@ function renderPainel() {
   // KPIs
   document.getElementById("kpi-saldo-real").textContent = fmtMoney(metrics.saldoReal);
   document.getElementById("kpi-renda-real").textContent = fmtMoney(metrics.rendaReal);
-  document.getElementById("kpi-despesa-real").textContent = fmtMoney(metrics.rawDespesaReal + Math.max(0, metrics.caixinhaNet));
+  document.getElementById("kpi-despesa-real").textContent = fmtMoney(metrics.despesaReal);
 
   const realBadge = document.getElementById("kpi-real-badge");
   if (metrics.saldoReal < 0) {
@@ -238,19 +255,20 @@ function renderPainel() {
   document.getElementById("kpi-renda-plan").textContent = fmtMoney(metrics.rendaPlan);
   document.getElementById("kpi-despesa-plan").textContent = fmtMoney(metrics.despesaPlan);
 
-  // Summary Progress
-  const pct = metrics.despesaPlan > 0 ? Math.round((metrics.rawDespesaReal / metrics.despesaPlan) * 100) : 0;
+  // Summary Progress (despesas + aportes no cofrinho)
+  const pct = metrics.despesaPlan > 0 ? Math.round((metrics.despesaReal / metrics.despesaPlan) * 100) : 0;
   document.getElementById("summary-pct").textContent = `${pct}%`;
   const fill = document.getElementById("summary-progress-fill");
   fill.style.width = `${Math.min(100, pct)}%`;
   fill.className = `progress-fill ${pct >= 100 ? "over" : pct >= 75 ? "warn" : ""}`;
-  document.getElementById("summary-spent-text").textContent = `${fmtMoney(metrics.rawDespesaReal)} gastos`;
-  const diffPlan = metrics.despesaPlan - metrics.rawDespesaReal;
+  document.getElementById("summary-spent-text").textContent = `${fmtMoney(metrics.despesaReal)} gastos/aportados`;
+  const diffPlan = metrics.despesaPlan - metrics.despesaReal;
   document.getElementById("summary-left-text").textContent =
     diffPlan >= 0 ? `Restam ${fmtMoney(diffPlan)} do planejado` : `Estourou ${fmtMoney(Math.abs(diffPlan))}`;
 
   const cats = mData ? mData.categories : [];
   renderEnvelopes(cats.filter(c => c.kind === "envelope"), metrics.spentByCat);
+  renderInvestimentos(cats.filter(c => c.kind === "investimento"), metrics.spentByCat);
   renderBills("list-fixas", cats.filter(c => c.kind === "fixa"), metrics.spentByCat, false);
   renderBills("list-parcelas", cats.filter(c => c.kind === "parcela"), metrics.spentByCat, true);
 }
@@ -304,6 +322,46 @@ function renderEnvelopes(envelopes, spentByCat) {
   }).join("");
 }
 
+function renderInvestimentos(items, spentByCat) {
+  const el = document.getElementById("list-investimentos");
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state" style="border:none">Nenhum aporte mensal planejado. Clique em "+ Novo aporte" para reservar um valor do salário para o cofrinho.</div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(cat => {
+    const invested = spentByCat[cat.id] || 0;
+    const planned = Number(cat.planned) || 0;
+    const isDone = invested >= planned && planned > 0;
+    const cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
+    const cxTag = cx ? `<span class="parcela-tag">→ ${escapeHtml(cx.name)}</span>` : "";
+
+    return `
+      <div class="bill-row">
+        <div class="bill-left">
+          <div class="cat-icon-box">${svgIcon(cat.icon || "piggy-bank", 18)}</div>
+          <div class="bill-info">
+            <div class="bill-name">${escapeHtml(cat.name)} ${cxTag}</div>
+            <div class="bill-meta tabular">
+              Meta mensal: <strong>${fmtMoney(planned)}</strong>
+              ${invested > 0 ? ` • Aportado: <strong>${fmtMoney(invested)}</strong>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="bill-right">
+          ${isDone
+            ? `<span class="status-pill status-paid">${svgIcon("check", 13)} Aportado</span>`
+            : `<button class="btn btn-sm btn-primary" onclick="quickInvest('${cat.id}')">${svgIcon("piggy-bank", 14)} Aportar</button>`
+          }
+          <button class="icon-btn" onclick="openCategoryModal('investimento', '${cat.id}')" title="Editar aporte">
+            ${svgIcon("edit", 16)}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderBills(containerId, items, spentByCat, isParcela) {
   const el = document.getElementById(containerId);
   if (!items.length) {
@@ -351,7 +409,7 @@ function renderExtrato() {
   const prevCatVal = catSelect.value;
 
   const allCats = [
-    ...(mData ? mData.categories.map(c => ({ id: c.id, name: c.name })) : []),
+    ...(mData ? mData.categories.filter(c => c.kind !== "investimento").map(c => ({ id: c.id, name: c.name })) : []),
     ...(mData ? mData.incomes.map(i => ({ id: i.id, name: `Renda: ${i.name}` })) : []),
     ...state.caixinhas.map(cx => ({ id: cx.id, name: `Caixinha: ${cx.name}` }))
   ];
@@ -386,7 +444,6 @@ function renderExtrato() {
     return;
   }
 
-  // Group by YYYY-MM-DD
   const groups = {};
   for (const tx of filtered) {
     const dayKey = (tx.datetime || "").slice(0, 10) || "Sem data";
@@ -570,6 +627,42 @@ function quickPayBill(catId) {
   showToast(`${cat.name} marcado como pago!`);
 }
 
+function quickInvest(catId) {
+  const mData = ensureMonthData();
+  const cat = mData.categories.find(c => c.id === catId);
+  if (!cat) return;
+
+  // Garante que existe uma caixinha vinculada
+  let cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
+  if (!cx) {
+    cx = { id: "cx_" + uid(), name: cat.name, balance: 0, goal: 0 };
+    state.caixinhas.push(cx);
+    cat.caixinhaId = cx.id;
+  }
+
+  const metrics = computeMonthMetrics(mData);
+  const remaining = Math.max(0, (Number(cat.planned) || 0) - (metrics.spentByCat[catId] || 0));
+  const amount = remaining > 0 ? remaining : Number(cat.planned) || 0;
+  if (amount <= 0) return;
+
+  cx.balance = (Number(cx.balance) || 0) + amount;
+
+  mData.transactions.push({
+    id: uid(),
+    type: "caixinha",
+    op: "guardar",
+    categoryId: cx.id,
+    investCatId: cat.id,
+    amount,
+    desc: `Aporte mensal (${cat.name})`,
+    datetime: nowDatetimeLocal()
+  });
+
+  saveState();
+  renderAll();
+  showToast(`${fmtMoney(amount)} aportado em "${cx.name}"!`);
+}
+
 function quickReceiveIncome(incId) {
   const mData = ensureMonthData();
   const inc = mData.incomes.find(i => i.id === incId);
@@ -601,7 +694,7 @@ function deleteTransaction(txId) {
   if (idx === -1) return;
   const tx = mData.transactions[idx];
 
-  // Reverte saldo da caixinha se for movimentação de caixinha
+  // Reverte saldo da caixinha se for movimentação de caixinha / investimento
   if (tx.type === "caixinha") {
     const cx = state.caixinhas.find(c => c.id === tx.categoryId);
     if (cx) {
@@ -621,7 +714,6 @@ function copyFromPreviousMonth() {
   const prevKey = shiftMonthKey(currentMonth, -1);
   let source = state.months[prevKey];
   if (!source) {
-    // Pega o último mês existente caso o imediatamente anterior não exista
     const keys = Object.keys(state.months).sort();
     if (keys.length) source = state.months[keys[keys.length - 1]];
   }
@@ -641,7 +733,7 @@ function copyFromPreviousMonth() {
       const total = Number(cat.parcelaTotal) || 1;
       if (atual >= total) {
         finishedCount++;
-        continue; // Parcela quitada sai automaticamente!
+        continue;
       }
       nextCategories.push({ ...cat, parcelaAtual: atual + 1 });
     } else {
@@ -687,7 +779,8 @@ function updateLaunchTypeUI(preselectId = "") {
   if (launchType === "despesa") {
     label.textContent = "Categoria da despesa";
     cxOpGroup.classList.add("hidden");
-    select.innerHTML = mData.categories.map(c =>
+    const expenseCats = mData.categories.filter(c => c.kind !== "investimento");
+    select.innerHTML = expenseCats.map(c =>
       `<option value="${c.id}">${escapeHtml(c.name)} (${fmtMoney(c.planned)})</option>`
     ).join("");
   } else if (launchType === "receita") {
@@ -765,7 +858,7 @@ document.getElementById("form-launch").addEventListener("submit", e => {
   showToast("Lançamento salvo em tempo real!");
 });
 
-/* ---------- Modal: Categoria / Renda ---------- */
+/* ---------- Modal: Categoria / Investimento / Renda ---------- */
 function openCategoryModal(kind, editId = "") {
   const mData = ensureMonthData();
   document.getElementById("cat-id").value = editId;
@@ -773,12 +866,14 @@ function openCategoryModal(kind, editId = "") {
 
   const titleMap = {
     envelope: editId ? "Editar envelope" : "Novo envelope",
+    investimento: editId ? "Editar aporte mensal" : "Novo aporte mensal",
     fixa: editId ? "Editar conta fixa" : "Nova conta fixa",
     parcela: editId ? "Editar parcela" : "Nova parcela",
     renda: editId ? "Editar fonte de renda" : "Nova fonte de renda"
   };
   document.getElementById("modal-cat-title").textContent = titleMap[kind] || "Categoria";
   document.getElementById("cat-parcela-fields").classList.toggle("hidden", kind !== "parcela");
+  document.getElementById("cat-caixinha-field").classList.toggle("hidden", kind !== "investimento");
 
   let item = null;
   if (editId) {
@@ -787,13 +882,32 @@ function openCategoryModal(kind, editId = "") {
       : mData.categories.find(c => c.id === editId);
   }
 
+  if (kind === "investimento") {
+    const cxSelect = document.getElementById("cat-caixinha-id");
+    cxSelect.innerHTML =
+      `<option value="__new__">+ Criar nova caixinha com este nome</option>` +
+      state.caixinhas.map(cx =>
+        `<option value="${cx.id}">${escapeHtml(cx.name)} (Saldo: ${fmtMoney(cx.balance)})</option>`
+      ).join("");
+    if (item?.caixinhaId && state.caixinhas.some(c => c.id === item.caixinhaId)) {
+      cxSelect.value = item.caixinhaId;
+    } else if (!editId && state.caixinhas.length) {
+      cxSelect.value = state.caixinhas[0].id;
+    }
+  }
+
   document.getElementById("cat-name").value = item ? item.name : "";
   document.getElementById("cat-planned").value = item ? item.planned : "";
   document.getElementById("cat-parcela-atual").value = item?.parcelaAtual || 1;
   document.getElementById("cat-parcela-total").value = item?.parcelaTotal || 6;
 
-  const selectedIcon = item?.icon || (kind === "renda" ? "briefcase" : kind === "parcela" ? "credit-card" : "shopping-cart");
-  renderIconPicker(selectedIcon);
+  const defaultIcon =
+    kind === "renda" ? "briefcase" :
+    kind === "parcela" ? "credit-card" :
+    kind === "investimento" ? "piggy-bank" :
+    "shopping-cart";
+
+  renderIconPicker(item?.icon || defaultIcon);
 
   const delBtn = document.getElementById("btn-delete-cat");
   delBtn.classList.toggle("hidden", !editId);
@@ -839,10 +953,22 @@ document.getElementById("form-category").addEventListener("submit", e => {
     }
   } else {
     const payload = { name, kind, planned, icon };
+
     if (kind === "parcela") {
       payload.parcelaAtual = parseInt(document.getElementById("cat-parcela-atual").value, 10) || 1;
       payload.parcelaTotal = parseInt(document.getElementById("cat-parcela-total").value, 10) || 1;
     }
+
+    if (kind === "investimento") {
+      let cxId = document.getElementById("cat-caixinha-id").value;
+      if (!cxId || cxId === "__new__") {
+        const newCx = { id: "cx_" + uid(), name, balance: 0, goal: 0 };
+        state.caixinhas.push(newCx);
+        cxId = newCx.id;
+      }
+      payload.caixinhaId = cxId;
+    }
+
     if (id) {
       const cat = mData.categories.find(c => c.id === id);
       if (cat) Object.assign(cat, payload);
