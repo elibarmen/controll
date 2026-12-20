@@ -37,6 +37,7 @@
             <span id="current-month-label" class="month-label">Dez 2026</span>
             <button id="btn-next-month" class="icon-btn" title="Próximo mês" aria-label="Próximo mês"></button>
           </div>
+          <button id="btn-privacy" class="icon-btn" title="Ocultar ou mostrar valores" aria-label="Ocultar ou mostrar valores"></button>
           <button id="btn-theme" class="icon-btn" title="Alternar tema" aria-label="Alternar tema"></button>
           <button id="btn-settings" class="icon-btn" title="Backup e opções" aria-label="Backup e opções"></button>
         </div>
@@ -369,6 +370,64 @@
           <div class="spacer"></div>
           <button type="button" class="btn btn-outline" data-close-modal="modal-caixinha">Cancelar</button>
           <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTOEMPRÉSTIMO DO COFRINHO (TABELA PRICE) -->
+  <div id="modal-loan" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-loan-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-loan-title">Empréstimo do cofrinho</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-loan" aria-label="Fechar"></button>
+      </div>
+      <form id="form-loan" class="modal-body">
+        <input type="hidden" id="loan-cx-id" />
+
+        <div id="loan-cx-info" class="launch-preview"></div>
+
+        <div class="form-group">
+          <label for="loan-amount">Valor do empréstimo (R$)</label>
+          <input type="number" id="loan-amount" class="input-field input-amount tabular" step="0.01" min="1" placeholder="0,00" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loan-installments">Parcelas</label>
+            <input type="number" id="loan-installments" class="input-field tabular" min="1" max="48" value="5" required />
+          </div>
+          <div class="form-group">
+            <label for="loan-rate">Juros ao mês (Price)</label>
+            <select id="loan-rate" class="input-field tabular">
+              <option value="0">0% a.m. (sem juros)</option>
+              <option value="1">1% a.m.</option>
+              <option value="2" selected>2% a.m.</option>
+              <option value="3">3% a.m.</option>
+              <option value="4">4% a.m.</option>
+              <option value="5">5% a.m.</option>
+              <option value="6">6% a.m.</option>
+              <option value="7">7% a.m.</option>
+              <option value="8">8% a.m.</option>
+              <option value="9">9% a.m.</option>
+              <option value="10">10% a.m.</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="loan-start">Início do pagamento</label>
+          <select id="loan-start" class="input-field">
+            <option value="next">A partir do próximo mês</option>
+            <option value="current">A partir deste mês</option>
+          </select>
+        </div>
+
+        <div id="loan-preview" class="launch-preview hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-loan">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar empréstimo</button>
         </div>
       </form>
     </div>

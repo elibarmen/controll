@@ -5,6 +5,7 @@
 
 const STORAGE_KEY = "meu_caixa_v1_data";
 const THEME_KEY = "meu_caixa_v1_theme";
+const PRIVACY_KEY = "meu_caixa_v1_privacy";
 
 /* ---------- Biblioteca de Ícones SVG (estilo Lucide) ---------- */
 const ICONS = {
@@ -35,6 +36,8 @@ const ICONS = {
   "chevron-right": '<path d="m9 18 6-6-6-6"/>',
   "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  "eye": '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
   "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   "check": '<path d="M20 6 9 17l-5-5"/>',
   "trash": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -57,7 +60,10 @@ function svgIcon(name, size = 18) {
 
 /* ---------- Utilitários ---------- */
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-function fmtMoney(v) {
+let privacyMode = localStorage.getItem(PRIVACY_KEY) === "true";
+
+function fmtMoney(v, forceShow = false) {
+  if (privacyMode && !forceShow) return "R$ •••••";
   return brl.format(Number(v) || 0);
 }
 
@@ -105,7 +111,26 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3000);
 }
 
-/* ---------- Estado Inicial Limpo (sem dados pessoais) ---------- */
+/* ---------- Cálculo Tabela Price (Juros Compostos) ---------- */
+function calcPriceLoan(principal, monthlyRatePct, installments) {
+  const P = Number(principal) || 0;
+  const n = Math.max(1, parseInt(installments, 10) || 1);
+  const i = (Number(monthlyRatePct) || 0) / 100;
+
+  let pmt = 0;
+  if (i === 0) {
+    pmt = P / n;
+  } else {
+    const factor = Math.pow(1 + i, n);
+    pmt = P * ((i * factor) / (factor - 1));
+  }
+  pmt = Math.round(pmt * 100) / 100;
+  const total = Math.round(pmt * n * 100) / 100;
+  const interest = Math.max(0, Math.round((total - P) * 100) / 100);
+  return { pmt, total, interest, n };
+}
+
+/* ---------- Estado Inicial Limpo ---------- */
 function createEmptyData() {
   const mKey = nowMonthKey();
   return {
@@ -116,7 +141,8 @@ function createEmptyData() {
         transactions: []
       }
     },
-    caixinhas: []
+    caixinhas: [],
+    pendingLoans: []
   };
 }
 
@@ -132,7 +158,11 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.months) return parsed;
+      if (parsed && parsed.months) {
+        if (!Array.isArray(parsed.caixinhas)) parsed.caixinhas = [];
+        if (!Array.isArray(parsed.pendingLoans)) parsed.pendingLoans = [];
+        return parsed;
+      }
     }
   } catch (e) {
     console.warn("Erro ao ler localStorage:", e);
@@ -157,6 +187,20 @@ function ensureMonthData(key = currentMonth) {
   return state.months[key];
 }
 
+function injectPendingLoans(monthKey) {
+  if (!state.pendingLoans || !state.pendingLoans.length) return;
+  const mData = ensureMonthData(monthKey);
+  const remaining = [];
+  for (const item of state.pendingLoans) {
+    if (item.startMonth === monthKey) {
+      mData.categories.push({ ...item.category });
+    } else {
+      remaining.push(item);
+    }
+  }
+  state.pendingLoans = remaining;
+}
+
 /* ---------- Cálculos do Mês ---------- */
 function computeMonthMetrics(mData) {
   if (!mData) {
@@ -173,7 +217,7 @@ function computeMonthMetrics(mData) {
   const receivedByInc = {};
   let despesaReal = 0;
   let rendaReal = 0;
-  let caixinhaNet = 0; // guardar (+) tira do saldo disponível; resgatar (-) devolve
+  let caixinhaNet = 0; // guardar (+) tira do saldo disponível; resgatar (-) devolve ao saldo
 
   for (const tx of mData.transactions) {
     const val = Number(tx.amount) || 0;
@@ -188,8 +232,9 @@ function computeMonthMetrics(mData) {
         caixinhaNet -= val;
       } else {
         caixinhaNet += val;
-        // Vincula o aporte ao item de Investimento do mês (se houver)
-        if (tx.investCatId) {
+        if (tx.loanCatId) {
+          spentByCat[tx.loanCatId] = (spentByCat[tx.loanCatId] || 0) + val;
+        } else if (tx.investCatId) {
           spentByCat[tx.investCatId] = (spentByCat[tx.investCatId] || 0) + val;
         } else {
           const linkedInv = mData.categories.find(
@@ -204,7 +249,6 @@ function computeMonthMetrics(mData) {
   }
 
   const rendaPlan = mData.incomes.reduce((acc, i) => acc + (Number(i.planned) || 0), 0);
-  // Inclui envelopes, investimentos, contas fixas e parcelas no planejado do mês
   const despesaPlan = mData.categories.reduce((acc, c) => acc + (Number(c.planned) || 0), 0);
   const totalOutReal = despesaReal + Math.max(0, caixinhaNet);
 
@@ -225,9 +269,25 @@ function computeMonthMetrics(mData) {
 /* ---------- Renderização Principal ---------- */
 function renderAll() {
   document.getElementById("current-month-label").textContent = formatMonthLabel(currentMonth);
+  updatePrivacyIcon();
   renderPainel();
   renderExtrato();
   renderRendasECaixinhas();
+}
+
+function updatePrivacyIcon() {
+  const btn = document.getElementById("btn-privacy");
+  if (!btn) return;
+  btn.innerHTML = svgIcon(privacyMode ? "eye-off" : "eye", 18);
+  btn.title = privacyMode ? "Mostrar valores" : "Ocultar valores";
+  btn.setAttribute("aria-pressed", String(privacyMode));
+}
+
+function togglePrivacy() {
+  privacyMode = !privacyMode;
+  localStorage.setItem(PRIVACY_KEY, String(privacyMode));
+  renderAll();
+  showToast(privacyMode ? "Valores ocultados." : "Valores visíveis.");
 }
 
 function renderPainel() {
@@ -255,7 +315,7 @@ function renderPainel() {
   document.getElementById("kpi-renda-plan").textContent = fmtMoney(metrics.rendaPlan);
   document.getElementById("kpi-despesa-plan").textContent = fmtMoney(metrics.despesaPlan);
 
-  // Summary Progress (despesas + aportes no cofrinho)
+  // Summary Progress
   const pct = metrics.despesaPlan > 0 ? Math.round((metrics.despesaReal / metrics.despesaPlan) * 100) : 0;
   document.getElementById("summary-pct").textContent = `${pct}%`;
   const fill = document.getElementById("summary-progress-fill");
@@ -376,13 +436,17 @@ function renderBills(containerId, items, spentByCat, isParcela) {
     const parcelaBadge = isParcela && cat.parcelaAtual && cat.parcelaTotal
       ? `<span class="parcela-tag tabular">${cat.parcelaAtual}/${cat.parcelaTotal}</span>`
       : "";
+    const loanCx = cat.isLoan && cat.caixinhaId
+      ? state.caixinhas.find(c => c.id === cat.caixinhaId)
+      : null;
+    const loanTag = loanCx ? `<span class="parcela-tag">→ ${escapeHtml(loanCx.name)}</span>` : "";
 
     return `
       <div class="bill-row">
         <div class="bill-left">
           <div class="cat-icon-box">${svgIcon(cat.icon, 18)}</div>
           <div class="bill-info">
-            <div class="bill-name">${escapeHtml(cat.name)} ${parcelaBadge}</div>
+            <div class="bill-name">${escapeHtml(cat.name)} ${parcelaBadge} ${loanTag}</div>
             <div class="bill-meta tabular">
               Planejado: <strong>${fmtMoney(planned)}</strong>
               ${spent > 0 ? ` • Pago: <strong>${fmtMoney(spent)}</strong>` : ""}
@@ -578,6 +642,7 @@ function renderRendasECaixinhas() {
           ${goal > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
           <div class="env-actions">
             <button class="btn btn-sm btn-primary" style="flex:1" onclick="openLaunchModal('caixinha', '${cx.id}')">+ Movimentar</button>
+            <button class="btn btn-sm btn-outline" style="flex:1" onclick="openLoanModal('${cx.id}')">Empréstimo</button>
           </div>
         </article>
       `;
@@ -613,12 +678,36 @@ function quickPayBill(catId) {
   if (!cat) return;
   const metrics = computeMonthMetrics(mData);
   const remaining = Math.max(0, (Number(cat.planned) || 0) - (metrics.spentByCat[catId] || 0));
+  const amount = remaining > 0 ? remaining : Number(cat.planned) || 0;
+  if (amount <= 0) return;
+
+  // Se for parcela de Autoempréstimo do Cofrinho, devolve automaticamente para a Caixinha
+  if (cat.isLoan && cat.caixinhaId) {
+    const cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
+    if (cx) {
+      cx.balance = Math.round(((Number(cx.balance) || 0) + amount) * 100) / 100;
+      mData.transactions.push({
+        id: uid(),
+        type: "caixinha",
+        op: "guardar",
+        categoryId: cx.id,
+        loanCatId: cat.id,
+        amount,
+        desc: `Parcela ${cat.parcelaAtual}/${cat.parcelaTotal} • Empréstimo`,
+        datetime: nowDatetimeLocal()
+      });
+      saveState();
+      renderAll();
+      showToast(`Parcela paga e devolvida para "${cx.name}"!`);
+      return;
+    }
+  }
 
   mData.transactions.push({
     id: uid(),
     type: "despesa",
     categoryId: catId,
-    amount: remaining > 0 ? remaining : Number(cat.planned) || 0,
+    amount,
     desc: cat.kind === "parcela" && cat.parcelaAtual ? `Parcela ${cat.parcelaAtual}/${cat.parcelaTotal}` : "Pago",
     datetime: nowDatetimeLocal()
   });
@@ -632,7 +721,6 @@ function quickInvest(catId) {
   const cat = mData.categories.find(c => c.id === catId);
   if (!cat) return;
 
-  // Garante que existe uma caixinha vinculada
   let cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
   if (!cx) {
     cx = { id: "cx_" + uid(), name: cat.name, balance: 0, goal: 0 };
@@ -645,7 +733,7 @@ function quickInvest(catId) {
   const amount = remaining > 0 ? remaining : Number(cat.planned) || 0;
   if (amount <= 0) return;
 
-  cx.balance = (Number(cx.balance) || 0) + amount;
+  cx.balance = Math.round(((Number(cx.balance) || 0) + amount) * 100) / 100;
 
   mData.transactions.push({
     id: uid(),
@@ -660,7 +748,7 @@ function quickInvest(catId) {
 
   saveState();
   renderAll();
-  showToast(`${fmtMoney(amount)} aportado em "${cx.name}"!`);
+  showToast(`Aporte creditado em "${cx.name}"!`);
 }
 
 function quickReceiveIncome(incId) {
@@ -694,11 +782,10 @@ function deleteTransaction(txId) {
   if (idx === -1) return;
   const tx = mData.transactions[idx];
 
-  // Reverte saldo da caixinha se for movimentação de caixinha / investimento
   if (tx.type === "caixinha") {
     const cx = state.caixinhas.find(c => c.id === tx.categoryId);
     if (cx) {
-      cx.balance = Number(cx.balance) + (tx.op === "resgatar" ? Number(tx.amount) : -Number(tx.amount));
+      cx.balance = Math.round((Number(cx.balance) + (tx.op === "resgatar" ? Number(tx.amount) : -Number(tx.amount))) * 100) / 100;
       if (cx.balance < 0) cx.balance = 0;
     }
   }
@@ -719,6 +806,7 @@ function copyFromPreviousMonth() {
   }
   if (!source) {
     ensureMonthData(currentMonth);
+    injectPendingLoans(currentMonth);
     saveState();
     renderAll();
     return;
@@ -747,11 +835,127 @@ function copyFromPreviousMonth() {
     transactions: []
   };
 
+  injectPendingLoans(currentMonth);
   saveState();
   renderAll();
   const extra = finishedCount > 0 ? ` (${finishedCount} parcela(s) quitada(s) removida(s)!)` : "";
   showToast(`Mês iniciado com sucesso!${extra}`);
 }
+
+/* ---------- Modal: Autoempréstimo do Cofrinho ---------- */
+function openLoanModal(cxId) {
+  const cx = state.caixinhas.find(c => c.id === cxId);
+  if (!cx) return;
+  const bal = Number(cx.balance) || 0;
+  if (bal <= 0) {
+    showToast("Essa caixinha não tem saldo disponível para empréstimo.");
+    return;
+  }
+
+  document.getElementById("loan-cx-id").value = cx.id;
+  document.getElementById("loan-cx-info").innerHTML =
+    `Origem: <strong>${escapeHtml(cx.name)}</strong> • Disponível: <strong>${fmtMoney(bal, true)}</strong>`;
+
+  const amountInput = document.getElementById("loan-amount");
+  amountInput.value = "";
+  amountInput.max = bal;
+  document.getElementById("loan-installments").value = 5;
+  document.getElementById("loan-rate").value = "2";
+  document.getElementById("loan-start").value = "next";
+
+  updateLoanPreview();
+  openModal("modal-loan");
+  setTimeout(() => amountInput.focus(), 60);
+}
+
+function updateLoanPreview() {
+  const preview = document.getElementById("loan-preview");
+  const cxId = document.getElementById("loan-cx-id").value;
+  const cx = state.caixinhas.find(c => c.id === cxId);
+  const amount = parseFloat(document.getElementById("loan-amount").value) || 0;
+  const installments = parseInt(document.getElementById("loan-installments").value, 10) || 1;
+  const rate = parseFloat(document.getElementById("loan-rate").value) || 0;
+
+  if (!cx || amount <= 0) {
+    preview.classList.add("hidden");
+    return;
+  }
+
+  const bal = Number(cx.balance) || 0;
+  preview.classList.remove("hidden", "over");
+
+  if (amount > bal) {
+    preview.classList.add("over");
+    preview.innerHTML = `Valor maior que o saldo da caixinha (${fmtMoney(bal, true)}).`;
+    return;
+  }
+
+  const sim = calcPriceLoan(amount, rate, installments);
+  preview.innerHTML =
+    `<strong>${sim.n}x de ${fmtMoney(sim.pmt, true)}</strong> (Tabela Price • ${rate}% a.m.)<br>` +
+    `Total que volta pro cofrinho: <strong>${fmtMoney(sim.total, true)}</strong> ` +
+    `(juros pra você: <strong>+${fmtMoney(sim.interest, true)}</strong>)`;
+}
+
+document.getElementById("form-loan").addEventListener("submit", e => {
+  e.preventDefault();
+  const cxId = document.getElementById("loan-cx-id").value;
+  const cx = state.caixinhas.find(c => c.id === cxId);
+  const amount = parseFloat(document.getElementById("loan-amount").value) || 0;
+  const installments = Math.max(1, parseInt(document.getElementById("loan-installments").value, 10) || 1);
+  const rate = parseFloat(document.getElementById("loan-rate").value) || 0;
+  const start = document.getElementById("loan-start").value;
+
+  if (!cx || amount <= 0) return;
+  if (amount > (Number(cx.balance) || 0)) {
+    showToast("O valor do empréstimo não pode ultrapassar o saldo da caixinha.");
+    return;
+  }
+
+  const sim = calcPriceLoan(amount, rate, installments);
+  const mData = ensureMonthData(currentMonth);
+
+  // 1. Retira da Caixinha e entra no Saldo em Tempo Real do mês atual
+  cx.balance = Math.max(0, Math.round(((Number(cx.balance) || 0) - amount) * 100) / 100);
+  mData.transactions.push({
+    id: uid(),
+    type: "caixinha",
+    op: "resgatar",
+    categoryId: cx.id,
+    amount,
+    desc: `Empréstimo cofrinho (${sim.n}x • ${rate}% a.m.)`,
+    datetime: nowDatetimeLocal()
+  });
+
+  // 2. Cria a parcela vinculada de devolução
+  const loanCat = {
+    id: "cat_" + uid(),
+    name: `Empréstimo • ${cx.name}`,
+    kind: "parcela",
+    planned: sim.pmt,
+    icon: "piggy-bank",
+    parcelaAtual: 1,
+    parcelaTotal: sim.n,
+    isLoan: true,
+    caixinhaId: cx.id
+  };
+
+  if (start === "current") {
+    mData.categories.push(loanCat);
+  } else {
+    const nextKey = shiftMonthKey(currentMonth, 1);
+    if (state.months[nextKey]) {
+      state.months[nextKey].categories.push(loanCat);
+    } else {
+      state.pendingLoans.push({ startMonth: nextKey, category: loanCat });
+    }
+  }
+
+  saveState();
+  closeModal("modal-loan");
+  renderAll();
+  showToast(`Empréstimo de ${fmtMoney(amount, true)} liberado em ${sim.n}x de ${fmtMoney(sim.pmt, true)}!`);
+});
 
 /* ---------- Modal: Lançamento Rápido ---------- */
 function openLaunchModal(type = "despesa", preselectId = "") {
@@ -847,7 +1051,7 @@ document.getElementById("form-launch").addEventListener("submit", e => {
     tx.op = op;
     const cx = state.caixinhas.find(c => c.id === categoryId);
     if (cx) {
-      cx.balance = Math.max(0, (Number(cx.balance) || 0) + (op === "resgatar" ? -amount : amount));
+      cx.balance = Math.max(0, Math.round(((Number(cx.balance) || 0) + (op === "resgatar" ? -amount : amount)) * 100) / 100);
     }
   }
 
@@ -1060,6 +1264,8 @@ function importJSON(file) {
     try {
       const parsed = JSON.parse(reader.result);
       if (!parsed || !parsed.months) throw new Error("Formato inválido");
+      if (!Array.isArray(parsed.caixinhas)) parsed.caixinhas = [];
+      if (!Array.isArray(parsed.pendingLoans)) parsed.pendingLoans = [];
       state = parsed;
       saveState();
       closeModal("modal-settings");
@@ -1128,6 +1334,7 @@ function initStaticIcons() {
   document.getElementById("btn-prev-month").innerHTML = svgIcon("chevron-left", 18);
   document.getElementById("btn-next-month").innerHTML = svgIcon("chevron-right", 18);
   document.getElementById("btn-settings").innerHTML = svgIcon("sliders", 18);
+  updatePrivacyIcon();
 
   document.querySelectorAll("[data-icon]").forEach(el => {
     const name = el.dataset.icon;
@@ -1155,9 +1362,13 @@ function bindEvents() {
   document.getElementById("btn-copy-prev-month").addEventListener("click", copyFromPreviousMonth);
   document.getElementById("btn-start-blank-month").addEventListener("click", () => {
     ensureMonthData(currentMonth);
+    injectPendingLoans(currentMonth);
     saveState();
     renderAll();
   });
+
+  // Privacy toggle
+  document.getElementById("btn-privacy").addEventListener("click", togglePrivacy);
 
   // Bottom nav
   document.querySelectorAll(".nav-item[data-tab]").forEach(btn => {
@@ -1189,6 +1400,11 @@ function bindEvents() {
   });
   document.getElementById("launch-amount").addEventListener("input", updateLaunchPreview);
   document.getElementById("launch-category").addEventListener("change", updateLaunchPreview);
+
+  // Loan modal live preview
+  document.getElementById("loan-amount").addEventListener("input", updateLoanPreview);
+  document.getElementById("loan-installments").addEventListener("input", updateLoanPreview);
+  document.getElementById("loan-rate").addEventListener("change", updateLoanPreview);
 
   // Extrato filters
   document.querySelectorAll("#extrato-type-chips .chip").forEach(chip => {
