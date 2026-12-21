@@ -1,11 +1,12 @@
-const CACHE_NAME = "meu-caixa-cache-v2";
+const CACHE_NAME = "meu-caixa-cache-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./favicon.svg",
-  "./manifest.json"
+  "./manifest.json",
+  "./bg-mercado.jpg"
 ];
 
 self.addEventListener("install", event => {

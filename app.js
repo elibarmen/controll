@@ -400,7 +400,6 @@ function renderEnvelopes(envelopes, spentByCat) {
     const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
     const stateCls = pct >= 100 || avail < 0 ? "over" : pct >= 75 ? "warn" : "";
 
-    // Comparativo com mês anterior pelo nome do envelope
     let compareHtml = "";
     if (prevData && prevMetrics) {
       const prevCat = prevData.categories.find(c => c.kind === "envelope" && c.name.toLowerCase() === cat.name.toLowerCase());
@@ -516,7 +515,6 @@ function renderBills(containerId, items, spentByCat, isParcela) {
     return;
   }
 
-  // Ordenar por dia de vencimento (quem tem vencimento vem primeiro)
   const sorted = [...items].sort((a, b) => (Number(a.dueDay) || 99) - (Number(b.dueDay) || 99));
 
   el.innerHTML = sorted.map(cat => {
@@ -586,7 +584,6 @@ function renderAnalyticsDonut(mData, spentByCat) {
   block.classList.remove("hidden");
   const total = entries.reduce((s, e) => s + e.val, 0);
 
-  // Agrupa até 5 principais + "Outros"
   const top = entries.slice(0, 5);
   if (entries.length > 5) {
     const othersVal = entries.slice(5).reduce((s, e) => s + e.val, 0);
@@ -917,7 +914,7 @@ function settleLoanEarly(catId) {
     });
   }
 
-  cat.parcelaAtual = total; // encerra para não ir para o próximo mês
+  cat.parcelaAtual = total;
   saveState();
   renderAll();
   showToast("Empréstimo quitado e devolvido para a caixinha!");
@@ -1316,7 +1313,6 @@ document.getElementById("form-launch").addEventListener("submit", e => {
 
   const mData = ensureMonthData();
 
-  // Se estiver editando, reverte o efeito anterior na caixinha antes de aplicar o novo
   if (editId) {
     const oldTx = mData.transactions.find(t => t.id === editId);
     if (oldTx) {
@@ -1660,6 +1656,7 @@ function exportMonthCSV() {
 /* ---------- Temas, Modais & Navegação ---------- */
 const THEMES = [
   { id: "neon", name: "Neon Retrô", desc: "Preto profundo e neon", meta: "#07070d", swatches: ["#07070d", "#38bdf8", "#facc15"] },
+  { id: "mercado", name: "Mercado Esmeralda", desc: "Grade tech e ondas verdes", meta: "#07131a", swatches: ["#07131a", "#0f3d3e", "#2dd4bf"] },
   { id: "banco", name: "Banco Digital", desc: "Claro, limpo e moderno", meta: "#f4f6fa", swatches: ["#f4f6fa", "#ffffff", "#2563eb"] },
   { id: "executivo", name: "Executivo Dark", desc: "Grafite fosco e esmeralda", meta: "#111418", swatches: ["#111418", "#181c22", "#10b981"] },
   { id: "papel", name: "Minimalista Papel", desc: "Bege quente e terracota", meta: "#f6f1e9", swatches: ["#f6f1e9", "#fffdf9", "#c2410c"] }

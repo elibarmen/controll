@@ -1568,3 +1568,79 @@ svg {
   border-radius: 999px;
   flex-shrink: 0;
 }
+/* ---------- TEMA 5: MERCADO ESMERALDA (Imagem de fundo + Vidro Fosco) ---------- */
+[data-theme="mercado"] {
+  --bg: #07131a;
+  --bg-elevated: rgba(10, 25, 34, 0.72);
+  --surface: rgba(10, 25, 34, 0.72);
+  --surface-2: rgba(20, 48, 60, 0.65);
+  --card: rgba(10, 25, 34, 0.72);
+  --border: rgba(45, 212, 191, 0.22);
+  --text: #f0fdfa;
+  --text-muted: #99d5cc;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.16);
+  --primary: #10b981;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+}
+
+[data-theme="mercado"] body {
+  background-color: #07131a !important;
+  background-image:
+    linear-gradient(180deg, rgba(6, 17, 24, 0.45) 0%, rgba(6, 17, 24, 0.62) 100%),
+    url("./bg-mercado.jpg") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  color: #f0fdfa !important;
+}
+
+[data-theme="mercado"] .topbar,
+[data-theme="mercado"] .bottom-nav,
+[data-theme="mercado"] .kpi-card,
+[data-theme="mercado"] .summary-bar-card,
+[data-theme="mercado"] .envelope-card,
+[data-theme="mercado"] .bills-list,
+[data-theme="mercado"] .caixinhas-total-card,
+[data-theme="mercado"] .analytics-card,
+[data-theme="mercado"] .modal-card,
+[data-theme="mercado"] .empty-month-card {
+  background: rgba(9, 22, 30, 0.74) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-color: rgba(45, 212, 191, 0.22) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+  color: #f0fdfa !important;
+}
+
+[data-theme="mercado"] .kpi-value,
+[data-theme="mercado"] .brand-title,
+[data-theme="mercado"] .section-title {
+  color: #f0fdfa !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-theme="mercado"] .kpi-highlight .kpi-value {
+  color: #2dd4bf !important;
+}
+
+[data-theme="mercado"] .btn-primary,
+[data-theme="mercado"] .nav-fab,
+[data-theme="mercado"] .chip.active {
+  background: linear-gradient(135deg, #10b981, #2dd4bf) !important;
+  color: #042f2e !important;
+  border-color: #2dd4bf !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 16px rgba(45, 212, 191, 0.3) !important;
+}
+
+[data-theme="mercado"] .input-field,
+[data-theme="mercado"] .icon-btn,
+[data-theme="mercado"] .month-switcher {
+  background: rgba(7, 19, 26, 0.78) !important;
+  border-color: rgba(45, 212, 191, 0.25) !important;
+  color: #f0fdfa !important;
+}
