@@ -6,36 +6,52 @@
 const STORAGE_KEY = "meu_caixa_v1_data";
 const THEME_KEY = "meu_caixa_v1_theme";
 const PRIVACY_KEY = "meu_caixa_v1_privacy";
+const LAST_BACKUP_KEY = "meu_caixa_v1_last_backup";
+const BACKUP_DISMISS_KEY = "meu_caixa_v1_backup_dismiss";
 
-/* ---------- Biblioteca de Ícones SVG (estilo Lucide) ---------- */
+/* ---------- Biblioteca de Ícones SVG (32 ícones estilo Lucide) ---------- */
 const ICONS = {
   "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
   "shopping-cart": '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   "fuel": '<line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
   "heart-pulse": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  "pill": '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
   "home": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  "baby": '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
-  "utensils": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
-  "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
-  "shopping-bag": '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  "zap": '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
   "wifi": '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
   "smartphone": '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
-  "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
-  "tv": '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+  "utensils": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  "coffee": '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  "baby": '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
+  "paw-print": '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+  "graduation-cap": '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+  "book-open": '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  "dumbbell": '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>',
   "car": '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  "bus": '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  "plane": '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  "gamepad-2": '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
+  "tv": '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+  "repeat": '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  "scissors": '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+  "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  "shopping-bag": '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
   "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  "landmark": '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+  "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
   "piggy-bank": '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
   "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
   "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  "heart": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
   "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
   "sliders": '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
   "chevron-right": '<path d="m9 18 6-6-6-6"/>',
-  "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   "eye": '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
   "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
@@ -49,10 +65,15 @@ const ICONS = {
 };
 
 const PICKER_ICONS = [
-  "piggy-bank", "trending-up", "shopping-cart", "fuel", "baby", "utensils",
-  "sparkles", "shopping-bag", "home", "heart-pulse", "wifi", "smartphone",
-  "droplet", "tv", "car", "credit-card", "briefcase", "wallet"
+  "shopping-cart", "utensils", "coffee", "fuel", "car", "bus", "wrench",
+  "home", "zap", "droplet", "wifi", "smartphone", "tv", "repeat",
+  "heart-pulse", "pill", "dumbbell", "scissors", "baby", "paw-print",
+  "graduation-cap", "book-open", "plane", "gamepad-2", "shopping-bag", "gift",
+  "sparkles", "credit-card", "landmark", "shield-check", "piggy-bank", "trending-up",
+  "briefcase", "wallet", "heart"
 ];
+
+const DONUT_COLORS = ["#38bdf8", "#10b981", "#f59e0b", "#f43f5e", "#a855f7", "#06b6d4", "#ec4899"];
 
 function svgIcon(name, size = 18) {
   const path = ICONS[name] || ICONS["wallet"];
@@ -136,11 +157,7 @@ function createEmptyData() {
   const mKey = nowMonthKey();
   return {
     months: {
-      [mKey]: {
-        categories: [],
-        incomes: [],
-        transactions: []
-      }
+      [mKey]: { categories: [], incomes: [], transactions: [] }
     },
     caixinhas: [],
     pendingLoans: []
@@ -202,6 +219,28 @@ function injectPendingLoans(monthKey) {
   state.pendingLoans = remaining;
 }
 
+/* ---------- Alerta de Backup (15 dias) ---------- */
+function checkBackupReminder() {
+  const banner = document.getElementById("backup-alert");
+  if (!banner) return;
+
+  const dismissed = Number(localStorage.getItem(BACKUP_DISMISS_KEY) || 0);
+  if (Date.now() - dismissed < 3 * 24 * 60 * 60 * 1000) {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  const totalTx = Object.values(state.months).reduce((sum, m) => sum + (m.transactions?.length || 0), 0);
+  if (totalTx < 5) {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  const lastBackup = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
+  const daysSince = lastBackup ? (Date.now() - lastBackup) / (1000 * 60 * 60 * 24) : 999;
+  banner.classList.toggle("hidden", daysSince < 15);
+}
+
 /* ---------- Cálculos do Mês ---------- */
 function computeMonthMetrics(mData) {
   if (!mData) {
@@ -218,17 +257,21 @@ function computeMonthMetrics(mData) {
   const receivedByInc = {};
   let despesaReal = 0;
   let rendaReal = 0;
-  let caixinhaOut = 0; // dinheiro que sai do saldo para a caixinha (aportes e devolução de empréstimo)
-  let loanIncomePlan = 0; // empréstimo do cofrinho conta como renda extra no planejamento do mês
+  let caixinhaOut = 0;
+  let loanIncomePlan = 0;
 
   for (const tx of mData.transactions) {
     const val = Number(tx.amount) || 0;
     if (tx.type === "despesa") {
       despesaReal += val;
-      spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + val;
+      if (tx.categoryId) {
+        spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + val;
+      }
     } else if (tx.type === "receita") {
       rendaReal += val;
-      receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
+      if (tx.categoryId) {
+        receivedByInc[tx.categoryId] = (receivedByInc[tx.categoryId] || 0) + val;
+      }
     } else if (tx.type === "caixinha") {
       if (tx.op === "resgatar") {
         rendaReal += val;
@@ -275,6 +318,7 @@ function computeMonthMetrics(mData) {
 function renderAll() {
   document.getElementById("current-month-label").textContent = formatMonthLabel(currentMonth);
   updatePrivacyIcon();
+  checkBackupReminder();
   renderPainel();
   renderExtrato();
   renderRendasECaixinhas();
@@ -336,6 +380,7 @@ function renderPainel() {
   renderInvestimentos(cats.filter(c => c.kind === "investimento"), metrics.spentByCat);
   renderBills("list-fixas", cats.filter(c => c.kind === "fixa"), metrics.spentByCat, false);
   renderBills("list-parcelas", cats.filter(c => c.kind === "parcela"), metrics.spentByCat, true);
+  renderAnalyticsDonut(mData, metrics.spentByCat);
 }
 
 function renderEnvelopes(envelopes, spentByCat) {
@@ -345,12 +390,30 @@ function renderEnvelopes(envelopes, spentByCat) {
     return;
   }
 
+  const prevData = getMonthData(shiftMonthKey(currentMonth, -1));
+  const prevMetrics = prevData ? computeMonthMetrics(prevData) : null;
+
   el.innerHTML = envelopes.map(cat => {
     const spent = spentByCat[cat.id] || 0;
     const planned = Number(cat.planned) || 0;
     const avail = planned - spent;
     const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
     const stateCls = pct >= 100 || avail < 0 ? "over" : pct >= 75 ? "warn" : "";
+
+    // Comparativo com mês anterior pelo nome do envelope
+    let compareHtml = "";
+    if (prevData && prevMetrics) {
+      const prevCat = prevData.categories.find(c => c.kind === "envelope" && c.name.toLowerCase() === cat.name.toLowerCase());
+      const prevSpent = prevCat ? (prevMetrics.spentByCat[prevCat.id] || 0) : 0;
+      if (prevSpent > 0 && spent > 0) {
+        const diffPct = Math.round(((spent - prevSpent) / prevSpent) * 100);
+        if (diffPct !== 0) {
+          const cls = diffPct < 0 ? "better" : "worse";
+          const arrow = diffPct < 0 ? "↓" : "↑";
+          compareHtml = `<div class="env-compare ${cls}">${arrow} ${Math.abs(diffPct)}% vs mês anterior</div>`;
+        }
+      }
+    }
 
     return `
       <article class="envelope-card">
@@ -360,6 +423,7 @@ function renderEnvelopes(envelopes, spentByCat) {
             <div style="min-width:0">
               <div class="env-name">${escapeHtml(cat.name)}</div>
               <div class="env-planned tabular">Meta: ${fmtMoney(planned)}</div>
+              ${compareHtml}
             </div>
           </div>
           <button class="icon-btn" onclick="openCategoryModal('envelope', '${cat.id}')" title="Editar envelope" aria-label="Editar ${escapeHtml(cat.name)}">
@@ -416,7 +480,8 @@ function renderInvestimentos(items, spentByCat) {
         <div class="bill-right">
           ${isDone
             ? `<span class="status-pill status-paid">${svgIcon("check", 13)} Aportado</span>`
-            : `<button class="btn btn-sm btn-primary" onclick="quickInvest('${cat.id}')">${svgIcon("piggy-bank", 14)} Aportar</button>`
+            : `<button class="btn btn-sm btn-outline" onclick="partialInvest('${cat.id}')" title="Aportar valor parcial">Parcial</button>
+               <button class="btn btn-sm btn-primary" onclick="quickInvest('${cat.id}')">${svgIcon("piggy-bank", 14)} Aportar</button>`
           }
           <button class="icon-btn" onclick="openCategoryModal('investimento', '${cat.id}')" title="Editar aporte">
             ${svgIcon("edit", 16)}
@@ -427,6 +492,23 @@ function renderInvestimentos(items, spentByCat) {
   }).join("");
 }
 
+function getDueBadge(dueDay, isPaid) {
+  if (!dueDay || isPaid) return "";
+  const day = parseInt(dueDay, 10);
+  if (!day || day < 1 || day > 31) return "";
+
+  const today = new Date();
+  const curKey = nowMonthKey();
+  if (currentMonth === curKey) {
+    const todayDay = today.getDate();
+    if (day === todayDay) return `<span class="due-tag due-today">Vence hoje</span>`;
+    if (day < todayDay) return `<span class="due-tag due-overdue">Atrasada (dia ${day})</span>`;
+  } else if (currentMonth < curKey) {
+    return `<span class="due-tag due-overdue">Atrasada (dia ${day})</span>`;
+  }
+  return `<span class="due-tag">Dia ${day}</span>`;
+}
+
 function renderBills(containerId, items, spentByCat, isParcela) {
   const el = document.getElementById(containerId);
   if (!items.length) {
@@ -434,7 +516,10 @@ function renderBills(containerId, items, spentByCat, isParcela) {
     return;
   }
 
-  el.innerHTML = items.map(cat => {
+  // Ordenar por dia de vencimento (quem tem vencimento vem primeiro)
+  const sorted = [...items].sort((a, b) => (Number(a.dueDay) || 99) - (Number(b.dueDay) || 99));
+
+  el.innerHTML = sorted.map(cat => {
     const spent = spentByCat[cat.id] || 0;
     const planned = Number(cat.planned) || 0;
     const isPaid = spent >= planned && planned > 0;
@@ -445,13 +530,16 @@ function renderBills(containerId, items, spentByCat, isParcela) {
       ? state.caixinhas.find(c => c.id === cat.caixinhaId)
       : null;
     const loanTag = loanCx ? `<span class="parcela-tag">→ ${escapeHtml(loanCx.name)}</span>` : "";
+    const dueTag = getDueBadge(cat.dueDay, isPaid);
+
+    const canSettleLoan = cat.isLoan && !isPaid && (Number(cat.parcelaAtual) || 1) < (Number(cat.parcelaTotal) || 1);
 
     return `
       <div class="bill-row">
         <div class="bill-left">
           <div class="cat-icon-box">${svgIcon(cat.icon, 18)}</div>
           <div class="bill-info">
-            <div class="bill-name">${escapeHtml(cat.name)} ${parcelaBadge} ${loanTag}</div>
+            <div class="bill-name">${escapeHtml(cat.name)} ${parcelaBadge} ${loanTag} ${dueTag}</div>
             <div class="bill-meta tabular">
               Planejado: <strong>${fmtMoney(planned)}</strong>
               ${spent > 0 ? ` • Pago: <strong>${fmtMoney(spent)}</strong>` : ""}
@@ -459,9 +547,14 @@ function renderBills(containerId, items, spentByCat, isParcela) {
           </div>
         </div>
         <div class="bill-right">
+          ${canSettleLoan
+            ? `<button class="btn btn-sm btn-outline" onclick="settleLoanEarly('${cat.id}')" title="Quitar todas as parcelas restantes">Quitar</button>`
+            : ""
+          }
           ${isPaid
             ? `<span class="status-pill status-paid">${svgIcon("check", 13)} Pago</span>`
-            : `<button class="btn btn-sm btn-primary" onclick="quickPayBill('${cat.id}')">${svgIcon("check", 14)} Pagar</button>`
+            : `${!cat.isLoan ? `<button class="btn btn-sm btn-outline" onclick="openLaunchModal('despesa', '${cat.id}')" title="Pagar valor parcial">Parcial</button>` : ""}
+               <button class="btn btn-sm btn-primary" onclick="quickPayBill('${cat.id}')">${svgIcon("check", 14)} Pagar</button>`
           }
           <button class="icon-btn" onclick="openCategoryModal('${cat.kind}', '${cat.id}')" title="Editar">
             ${svgIcon("edit", 16)}
@@ -470,6 +563,72 @@ function renderBills(containerId, items, spentByCat, isParcela) {
       </div>
     `;
   }).join("");
+}
+
+function renderAnalyticsDonut(mData, spentByCat) {
+  const block = document.getElementById("analytics-block");
+  const container = document.getElementById("analytics-donut");
+  if (!mData) {
+    block.classList.add("hidden");
+    return;
+  }
+
+  const entries = mData.categories
+    .map(c => ({ name: c.name, val: spentByCat[c.id] || 0 }))
+    .filter(e => e.val > 0)
+    .sort((a, b) => b.val - a.val);
+
+  if (!entries.length) {
+    block.classList.add("hidden");
+    return;
+  }
+
+  block.classList.remove("hidden");
+  const total = entries.reduce((s, e) => s + e.val, 0);
+
+  // Agrupa até 5 principais + "Outros"
+  const top = entries.slice(0, 5);
+  if (entries.length > 5) {
+    const othersVal = entries.slice(5).reduce((s, e) => s + e.val, 0);
+    top.push({ name: "Outros", val: othersVal });
+  }
+
+  const r = 56;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+
+  const circles = top.map((item, idx) => {
+    const frac = item.val / total;
+    const dash = frac * circ;
+    const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+    const seg = `<circle cx="74" cy="74" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 74 74)"/>`;
+    offset += dash;
+    return seg;
+  }).join("");
+
+  const legend = top.map((item, idx) => {
+    const pct = Math.round((item.val / total) * 100);
+    const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+    return `
+      <div class="donut-legend-item">
+        <div class="donut-legend-left">
+          <span class="donut-dot" style="background:${color}"></span>
+          <span style="truncate">${escapeHtml(item.name)}</span>
+        </div>
+        <strong class="tabular">${fmtMoney(item.val)} (${pct}%)</strong>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <svg class="donut-svg" viewBox="0 0 148 148" aria-label="Gráfico de gastos">
+      <circle cx="74" cy="74" r="${r}" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="18"/>
+      ${circles}
+      <text x="74" y="70" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.7">Total</text>
+      <text x="74" y="88" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${privacyMode ? "••••" : brl.format(total)}</text>
+    </svg>
+    <div class="donut-legend">${legend}</div>
+  `;
 }
 
 function renderExtrato() {
@@ -556,6 +715,11 @@ function renderExtrato() {
           </div>
           <div class="bill-right">
             <span class="tx-amount tabular ${tx.type}">${sign} ${fmtMoney(tx.amount)}</span>
+            ${!tx.isRollover ? `
+              <button class="icon-btn" onclick="openEditTransaction('${tx.id}')" title="Editar lançamento" aria-label="Editar lançamento">
+                ${svgIcon("edit", 15)}
+              </button>
+            ` : ""}
             <button class="icon-btn" onclick="deleteTransaction('${tx.id}')" title="Excluir lançamento" aria-label="Excluir lançamento">
               ${svgIcon("trash", 15)}
             </button>
@@ -656,6 +820,7 @@ function renderRendasECaixinhas() {
 }
 
 function resolveEntityName(mData, tx) {
+  if (tx.isRollover) return "Saldo do mês anterior";
   if (tx.type === "despesa") {
     return mData.categories.find(c => c.id === tx.categoryId)?.name || "Despesa";
   }
@@ -667,6 +832,7 @@ function resolveEntityName(mData, tx) {
 }
 
 function resolveEntityIcon(mData, tx) {
+  if (tx.isRollover) return "repeat";
   if (tx.type === "despesa") {
     return mData.categories.find(c => c.id === tx.categoryId)?.icon || "wallet";
   }
@@ -686,7 +852,6 @@ function quickPayBill(catId) {
   const amount = remaining > 0 ? remaining : Number(cat.planned) || 0;
   if (amount <= 0) return;
 
-  // Se for parcela de Autoempréstimo do Cofrinho, devolve automaticamente para a Caixinha
   if (cat.isLoan && cat.caixinhaId) {
     const cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
     if (cx) {
@@ -721,7 +886,44 @@ function quickPayBill(catId) {
   showToast(`${cat.name} marcado como pago!`);
 }
 
-function quickInvest(catId) {
+function settleLoanEarly(catId) {
+  const mData = ensureMonthData();
+  const cat = mData.categories.find(c => c.id === catId);
+  if (!cat || !cat.isLoan) return;
+
+  const atual = Number(cat.parcelaAtual) || 1;
+  const total = Number(cat.parcelaTotal) || 1;
+  const remainingCount = Math.max(1, total - atual + 1);
+  const metrics = computeMonthMetrics(mData);
+  const alreadyPaid = metrics.spentByCat[catId] || 0;
+  const totalToPay = Math.max(0, Math.round((remainingCount * (Number(cat.planned) || 0) - alreadyPaid) * 100) / 100);
+
+  if (!confirm(`Deseja quitar as ${remainingCount} parcela(s) restante(s) agora por ${brl.format(totalToPay)}?\nO valor voltará direto para a sua caixinha.`)) {
+    return;
+  }
+
+  const cx = state.caixinhas.find(c => c.id === cat.caixinhaId);
+  if (cx) {
+    cx.balance = Math.round(((Number(cx.balance) || 0) + totalToPay) * 100) / 100;
+    mData.transactions.push({
+      id: uid(),
+      type: "caixinha",
+      op: "guardar",
+      categoryId: cx.id,
+      loanCatId: cat.id,
+      amount: totalToPay,
+      desc: `Quitação antecipada (${remainingCount}x) • Empréstimo`,
+      datetime: nowDatetimeLocal()
+    });
+  }
+
+  cat.parcelaAtual = total; // encerra para não ir para o próximo mês
+  saveState();
+  renderAll();
+  showToast("Empréstimo quitado e devolvido para a caixinha!");
+}
+
+function quickInvest(catId, customAmount = null) {
   const mData = ensureMonthData();
   const cat = mData.categories.find(c => c.id === catId);
   if (!cat) return;
@@ -735,7 +937,7 @@ function quickInvest(catId) {
 
   const metrics = computeMonthMetrics(mData);
   const remaining = Math.max(0, (Number(cat.planned) || 0) - (metrics.spentByCat[catId] || 0));
-  const amount = remaining > 0 ? remaining : Number(cat.planned) || 0;
+  const amount = customAmount !== null ? customAmount : (remaining > 0 ? remaining : Number(cat.planned) || 0);
   if (amount <= 0) return;
 
   cx.balance = Math.round(((Number(cx.balance) || 0) + amount) * 100) / 100;
@@ -753,7 +955,18 @@ function quickInvest(catId) {
 
   saveState();
   renderAll();
-  showToast(`Aporte creditado em "${cx.name}"!`);
+  showToast(`Aporte de ${fmtMoney(amount, true)} creditado em "${cx.name}"!`);
+}
+
+function partialInvest(catId) {
+  const raw = prompt("Qual valor parcial deseja aportar agora? (Ex: 150.00)");
+  if (!raw) return;
+  const val = parseFloat(raw.replace(",", "."));
+  if (!val || val <= 0) {
+    showToast("Valor inválido.");
+    return;
+  }
+  quickInvest(catId, Math.round(val * 100) / 100);
 }
 
 function quickReceiveIncome(incId) {
@@ -801,7 +1014,7 @@ function deleteTransaction(txId) {
   showToast("Lançamento removido.");
 }
 
-/* ---------- Virada de Mês Inteligente ---------- */
+/* ---------- Virada de Mês Inteligente (com Rollover) ---------- */
 function copyFromPreviousMonth() {
   const prevKey = shiftMonthKey(currentMonth, -1);
   let source = state.months[prevKey];
@@ -834,16 +1047,34 @@ function copyFromPreviousMonth() {
     }
   }
 
+  const nextTransactions = [];
+  const doRollover = document.getElementById("chk-rollover-balance")?.checked;
+  if (doRollover) {
+    const prevMetrics = computeMonthMetrics(source);
+    const prevSaldo = Math.round(prevMetrics.saldoReal * 100) / 100;
+    if (prevSaldo !== 0) {
+      nextTransactions.push({
+        id: uid(),
+        type: prevSaldo > 0 ? "receita" : "despesa",
+        isRollover: true,
+        categoryId: "",
+        amount: Math.abs(prevSaldo),
+        desc: prevSaldo > 0 ? "Sobra do mês anterior" : "Saldo negativo do mês anterior",
+        datetime: `${currentMonth}-01T00:01`
+      });
+    }
+  }
+
   state.months[currentMonth] = {
     categories: nextCategories,
     incomes: source.incomes.map(i => ({ ...i })),
-    transactions: []
+    transactions: nextTransactions
   };
 
   injectPendingLoans(currentMonth);
   saveState();
   renderAll();
-  const extra = finishedCount > 0 ? ` (${finishedCount} parcela(s) quitada(s) removida(s)!)` : "";
+  const extra = finishedCount > 0 ? ` (${finishedCount} parcela(s) quitada(s)!)` : "";
   showToast(`Mês iniciado com sucesso!${extra}`);
 }
 
@@ -920,7 +1151,6 @@ document.getElementById("form-loan").addEventListener("submit", e => {
   const sim = calcPriceLoan(amount, rate, installments);
   const mData = ensureMonthData(currentMonth);
 
-  // 1. Retira da Caixinha e entra no Saldo em Tempo Real + Entradas do mês atual
   cx.balance = Math.max(0, Math.round(((Number(cx.balance) || 0) - amount) * 100) / 100);
   mData.transactions.push({
     id: uid(),
@@ -933,7 +1163,6 @@ document.getElementById("form-loan").addEventListener("submit", e => {
     datetime: nowDatetimeLocal()
   });
 
-  // 2. Cria a parcela vinculada de devolução
   const loanCat = {
     id: "cat_" + uid(),
     name: `Empréstimo • ${cx.name}`,
@@ -963,10 +1192,13 @@ document.getElementById("form-loan").addEventListener("submit", e => {
   showToast(`Empréstimo de ${fmtMoney(amount, true)} liberado em ${sim.n}x de ${fmtMoney(sim.pmt, true)}!`);
 });
 
-/* ---------- Modal: Lançamento Rápido ---------- */
+/* ---------- Modal: Lançamento Rápido & Edição ---------- */
 function openLaunchModal(type = "despesa", preselectId = "") {
   ensureMonthData();
   launchType = type;
+  document.getElementById("launch-edit-id").value = "";
+  document.getElementById("modal-launch-title").textContent = "Novo lançamento";
+  document.getElementById("btn-submit-launch").textContent = "Salvar lançamento";
   document.getElementById("launch-amount").value = "";
   document.getElementById("launch-desc").value = "";
   document.getElementById("launch-datetime").value = nowDatetimeLocal();
@@ -974,6 +1206,27 @@ function openLaunchModal(type = "despesa", preselectId = "") {
   updateLaunchTypeUI(preselectId);
   openModal("modal-launch");
   setTimeout(() => document.getElementById("launch-amount").focus(), 60);
+}
+
+function openEditTransaction(txId) {
+  const mData = getMonthData();
+  const tx = mData?.transactions.find(t => t.id === txId);
+  if (!tx) return;
+
+  launchType = tx.type;
+  document.getElementById("launch-edit-id").value = tx.id;
+  document.getElementById("modal-launch-title").textContent = "Editar lançamento";
+  document.getElementById("btn-submit-launch").textContent = "Atualizar lançamento";
+  document.getElementById("launch-amount").value = tx.amount;
+  document.getElementById("launch-desc").value = tx.desc || "";
+  document.getElementById("launch-datetime").value = tx.datetime || nowDatetimeLocal();
+
+  updateLaunchTypeUI(tx.categoryId);
+  if (tx.type === "caixinha") {
+    document.getElementById("launch-caixinha-op").value = tx.op || "guardar";
+  }
+
+  openModal("modal-launch");
 }
 
 function updateLaunchTypeUI(preselectId = "") {
@@ -984,10 +1237,12 @@ function updateLaunchTypeUI(preselectId = "") {
   const mData = ensureMonthData();
   const select = document.getElementById("launch-category");
   const label = document.getElementById("launch-category-label");
+  const hint = document.getElementById("launch-amount-hint");
   const cxOpGroup = document.getElementById("launch-caixinha-op-group");
 
   if (launchType === "despesa") {
     label.textContent = "Categoria da despesa";
+    hint.textContent = "Valor gasto no envelope, conta fixa ou parcela.";
     cxOpGroup.classList.add("hidden");
     const expenseCats = mData.categories.filter(c => c.kind !== "investimento");
     select.innerHTML = expenseCats.map(c =>
@@ -995,12 +1250,14 @@ function updateLaunchTypeUI(preselectId = "") {
     ).join("");
   } else if (launchType === "receita") {
     label.textContent = "Fonte de renda";
+    hint.textContent = "Valor recebido (salário, extra, aluguel, etc.).";
     cxOpGroup.classList.add("hidden");
     select.innerHTML = mData.incomes.map(i =>
       `<option value="${i.id}">${escapeHtml(i.name)}</option>`
     ).join("");
   } else {
     label.textContent = "Caixinha";
+    hint.textContent = "Valor que vai guardar ou resgatar da reserva.";
     cxOpGroup.classList.remove("hidden");
     select.innerHTML = state.caixinhas.map(c =>
       `<option value="${c.id}">${escapeHtml(c.name)} (Saldo: ${fmtMoney(c.balance)})</option>`
@@ -1027,8 +1284,15 @@ function updateLaunchPreview() {
     return;
   }
   const val = parseFloat(document.getElementById("launch-amount").value) || 0;
+  const editId = document.getElementById("launch-edit-id").value;
   const metrics = computeMonthMetrics(mData);
-  const currentSpent = metrics.spentByCat[catId] || 0;
+  let currentSpent = metrics.spentByCat[catId] || 0;
+  if (editId) {
+    const oldTx = mData.transactions.find(t => t.id === editId);
+    if (oldTx && oldTx.type === "despesa" && oldTx.categoryId === catId) {
+      currentSpent -= Number(oldTx.amount) || 0;
+    }
+  }
   const afterAvail = (Number(cat.planned) || 0) - (currentSpent + val);
 
   preview.classList.remove("hidden", "over");
@@ -1042,6 +1306,7 @@ function updateLaunchPreview() {
 
 document.getElementById("form-launch").addEventListener("submit", e => {
   e.preventDefault();
+  const editId = document.getElementById("launch-edit-id").value;
   const amount = parseFloat(document.getElementById("launch-amount").value);
   const categoryId = document.getElementById("launch-category").value;
   const desc = document.getElementById("launch-desc").value.trim();
@@ -1050,6 +1315,40 @@ document.getElementById("form-launch").addEventListener("submit", e => {
   if (!amount || amount <= 0 || !categoryId) return;
 
   const mData = ensureMonthData();
+
+  // Se estiver editando, reverte o efeito anterior na caixinha antes de aplicar o novo
+  if (editId) {
+    const oldTx = mData.transactions.find(t => t.id === editId);
+    if (oldTx) {
+      if (oldTx.type === "caixinha") {
+        const oldCx = state.caixinhas.find(c => c.id === oldTx.categoryId);
+        if (oldCx) {
+          oldCx.balance = Math.max(0, Math.round((Number(oldCx.balance) + (oldTx.op === "resgatar" ? Number(oldTx.amount) : -Number(oldTx.amount))) * 100) / 100);
+        }
+      }
+      oldTx.type = launchType;
+      oldTx.categoryId = categoryId;
+      oldTx.amount = amount;
+      oldTx.desc = desc;
+      oldTx.datetime = datetime;
+      if (launchType === "caixinha") {
+        const op = document.getElementById("launch-caixinha-op").value;
+        oldTx.op = op;
+        const cx = state.caixinhas.find(c => c.id === categoryId);
+        if (cx) {
+          cx.balance = Math.max(0, Math.round(((Number(cx.balance) || 0) + (op === "resgatar" ? -amount : amount)) * 100) / 100);
+        }
+      } else {
+        delete oldTx.op;
+      }
+      saveState();
+      closeModal("modal-launch");
+      renderAll();
+      showToast("Lançamento atualizado!");
+      return;
+    }
+  }
+
   const tx = { id: uid(), type: launchType, categoryId, amount, desc, datetime };
 
   if (launchType === "caixinha") {
@@ -1068,22 +1367,62 @@ document.getElementById("form-launch").addEventListener("submit", e => {
   showToast("Lançamento salvo em tempo real!");
 });
 
-/* ---------- Modal: Categoria / Investimento / Renda ---------- */
+/* ---------- Modal: Categoria / Investimento / Renda (com descrições contextuais) ---------- */
+const CAT_FIELD_META = {
+  envelope: {
+    titleNew: "Novo envelope", titleEdit: "Editar envelope",
+    nameLabel: "Nome do envelope", namePh: "Ex: Supermercado, Combustível, Lazer...",
+    nameHint: "Para gastos variáveis que você faz várias vezes no mês.",
+    planLabel: "Limite mensal (R$)", planPh: "Ex: 800,00",
+    planHint: "Teto máximo que você quer gastar nesta categoria."
+  },
+  investimento: {
+    titleNew: "Novo aporte mensal", titleEdit: "Editar aporte mensal",
+    nameLabel: "Nome do aporte", namePh: "Ex: Reserva de emergência, Ações, Viagem...",
+    nameHint: "Valor fixo do salário que você separa todo mês para guardar.",
+    planLabel: "Meta de aporte no mês (R$)", planPh: "Ex: 500,00",
+    planHint: "Desconta do orçamento e soma automaticamente na caixinha."
+  },
+  fixa: {
+    titleNew: "Nova conta fixa", titleEdit: "Editar conta fixa",
+    nameLabel: "Nome da conta", namePh: "Ex: Energia, Internet, Aluguel, Academia...",
+    nameHint: "Contas recorrentes de pagamento único no mês.",
+    planLabel: "Valor mensal (R$)", planPh: "Ex: 150,00",
+    planHint: "Valor previsto para pagar esta conta."
+  },
+  parcela: {
+    titleNew: "Nova parcela", titleEdit: "Editar parcela",
+    nameLabel: "Descrição da compra parcelada", namePh: "Ex: Celular, Notebook, Seguro auto...",
+    nameHint: "Avança automaticamente na virada do mês e some ao quitar.",
+    planLabel: "Valor de cada parcela (R$)", planPh: "Ex: 220,00",
+    planHint: "Informe apenas o valor mensal da parcela, não o total."
+  },
+  renda: {
+    titleNew: "Nova fonte de renda", titleEdit: "Editar fonte de renda",
+    nameLabel: "Nome da fonte de renda", namePh: "Ex: Salário, Aluguel recebido, Freela...",
+    nameHint: "De onde vem o dinheiro que entra no seu mês.",
+    planLabel: "Valor previsto no mês (R$)", planPh: "Ex: 3500,00",
+    planHint: "Usado para calcular seu Saldo Planejado."
+  }
+};
+
 function openCategoryModal(kind, editId = "") {
   const mData = ensureMonthData();
   document.getElementById("cat-id").value = editId;
   document.getElementById("cat-kind").value = kind;
 
-  const titleMap = {
-    envelope: editId ? "Editar envelope" : "Novo envelope",
-    investimento: editId ? "Editar aporte mensal" : "Novo aporte mensal",
-    fixa: editId ? "Editar conta fixa" : "Nova conta fixa",
-    parcela: editId ? "Editar parcela" : "Nova parcela",
-    renda: editId ? "Editar fonte de renda" : "Nova fonte de renda"
-  };
-  document.getElementById("modal-cat-title").textContent = titleMap[kind] || "Categoria";
+  const meta = CAT_FIELD_META[kind] || CAT_FIELD_META.envelope;
+  document.getElementById("modal-cat-title").textContent = editId ? meta.titleEdit : meta.titleNew;
+  document.getElementById("cat-name-label").textContent = meta.nameLabel;
+  document.getElementById("cat-name").placeholder = meta.namePh;
+  document.getElementById("cat-name-hint").textContent = meta.nameHint;
+  document.getElementById("cat-planned-label").textContent = meta.planLabel;
+  document.getElementById("cat-planned").placeholder = meta.planPh;
+  document.getElementById("cat-planned-hint").textContent = meta.planHint;
+
   document.getElementById("cat-parcela-fields").classList.toggle("hidden", kind !== "parcela");
   document.getElementById("cat-caixinha-field").classList.toggle("hidden", kind !== "investimento");
+  document.getElementById("cat-due-field").classList.toggle("hidden", kind !== "fixa" && kind !== "parcela");
 
   let item = null;
   if (editId) {
@@ -1108,6 +1447,7 @@ function openCategoryModal(kind, editId = "") {
 
   document.getElementById("cat-name").value = item ? item.name : "";
   document.getElementById("cat-planned").value = item ? item.planned : "";
+  document.getElementById("cat-due-day").value = item?.dueDay || "";
   document.getElementById("cat-parcela-atual").value = item?.parcelaAtual || 1;
   document.getElementById("cat-parcela-total").value = item?.parcelaTotal || 6;
 
@@ -1115,13 +1455,12 @@ function openCategoryModal(kind, editId = "") {
     kind === "renda" ? "briefcase" :
     kind === "parcela" ? "credit-card" :
     kind === "investimento" ? "piggy-bank" :
+    kind === "fixa" ? "zap" :
     "shopping-cart";
 
   renderIconPicker(item?.icon || defaultIcon);
 
-  const delBtn = document.getElementById("btn-delete-cat");
-  delBtn.classList.toggle("hidden", !editId);
-
+  document.getElementById("btn-delete-cat").classList.toggle("hidden", !editId);
   openModal("modal-category");
 }
 
@@ -1163,6 +1502,11 @@ document.getElementById("form-category").addEventListener("submit", e => {
     }
   } else {
     const payload = { name, kind, planned, icon };
+
+    if (kind === "fixa" || kind === "parcela") {
+      const due = parseInt(document.getElementById("cat-due-day").value, 10);
+      payload.dueDay = (due >= 1 && due <= 31) ? due : null;
+    }
 
     if (kind === "parcela") {
       payload.parcelaAtual = parseInt(document.getElementById("cat-parcela-atual").value, 10) || 1;
@@ -1261,6 +1605,8 @@ function exportJSON() {
   a.download = `meu-caixa-backup-${nowMonthKey()}.json`;
   a.click();
   URL.revokeObjectURL(url);
+  localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+  checkBackupReminder();
   showToast("Backup JSON baixado!");
 }
 
@@ -1379,6 +1725,8 @@ function initStaticIcons() {
   document.getElementById("btn-prev-month").innerHTML = svgIcon("chevron-left", 18);
   document.getElementById("btn-next-month").innerHTML = svgIcon("chevron-right", 18);
   document.getElementById("btn-settings").innerHTML = svgIcon("sliders", 18);
+  const dismissBtn = document.getElementById("btn-dismiss-backup");
+  if (dismissBtn) dismissBtn.innerHTML = svgIcon("x", 16);
   updatePrivacyIcon();
 
   document.querySelectorAll("[data-icon]").forEach(el => {
@@ -1403,6 +1751,13 @@ function bindEvents() {
     renderAll();
   });
 
+  // Backup reminder
+  document.getElementById("btn-quick-backup").addEventListener("click", exportJSON);
+  document.getElementById("btn-dismiss-backup").addEventListener("click", () => {
+    localStorage.setItem(BACKUP_DISMISS_KEY, String(Date.now()));
+    checkBackupReminder();
+  });
+
   // Empty month actions
   document.getElementById("btn-copy-prev-month").addEventListener("click", copyFromPreviousMonth);
   document.getElementById("btn-start-blank-month").addEventListener("click", () => {
@@ -1424,9 +1779,7 @@ function bindEvents() {
   document.getElementById("btn-nav-settings").addEventListener("click", () => openModal("modal-settings"));
 
   // Theme modal
-  document.getElementById("btn-theme").addEventListener("click", () => {
-    openModal("modal-themes");
-  });
+  document.getElementById("btn-theme").addEventListener("click", () => openModal("modal-themes"));
 
   // Add category buttons
   document.querySelectorAll("[data-add-cat]").forEach(btn => {
@@ -1489,6 +1842,13 @@ function bindEvents() {
     backdrop.addEventListener("click", e => {
       if (e.target === backdrop) backdrop.classList.add("hidden");
     });
+  });
+}
+
+/* ---------- Service Worker (Modo Offline) ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
 
