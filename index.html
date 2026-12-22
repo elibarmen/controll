@@ -186,7 +186,10 @@
             <h2 class="section-title">Extrato diário</h2>
             <p class="section-sub">Acompanhamento dia a dia — toque no lápis para editar</p>
           </div>
-          <button id="btn-export-csv-inline" class="btn btn-sm btn-outline">Exportar CSV</button>
+          <div style="display:flex;gap:8px">
+            <button id="btn-export-csv-inline" class="btn btn-sm btn-outline">Exportar CSV</button>
+            <button id="btn-export-pdf-extrato" class="btn btn-sm btn-primary">Exportar PDF</button>
+          </div>
         </div>
 
         <div class="filters-bar">
@@ -226,7 +229,10 @@
               <h2 class="section-title">Caixinhas e reservas</h2>
               <p class="section-sub">Saldo acumulado separado do gasto diário</p>
             </div>
-            <button id="btn-add-caixinha" class="btn btn-sm btn-outline">+ Nova caixinha</button>
+            <div style="display:flex;gap:8px">
+              <button id="btn-export-pdf-caixinhas" class="btn btn-sm btn-outline">Extrato PDF</button>
+              <button id="btn-add-caixinha" class="btn btn-sm btn-primary">+ Nova caixinha</button>
+            </div>
           </div>
           <div class="caixinhas-total-card">
             <span>Total guardado nas caixinhas</span>
@@ -531,6 +537,26 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL: HISTÓRICO DO ENVELOPE (BANNER PARA PRINT / WHATSAPP) -->
+  <div id="modal-envelope-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-env-hist-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-env-hist-title">Extrato do envelope</h3>
+        <button class="icon-btn modal-close" data-close-modal="modal-envelope-history" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div id="env-history-content" class="env-history-banner"></div>
+        <div class="modal-footer" style="margin-top:14px">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-envelope-history">Fechar</button>
+          <button type="button" id="btn-copy-env-history" class="btn btn-primary">Copiar p/ WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Área invisível usada apenas para gerar PDF limpo -->
+  <div id="print-report" class="print-only"></div>
 
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>

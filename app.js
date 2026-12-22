@@ -9,7 +9,7 @@ const PRIVACY_KEY = "meu_caixa_v1_privacy";
 const LAST_BACKUP_KEY = "meu_caixa_v1_last_backup";
 const BACKUP_DISMISS_KEY = "meu_caixa_v1_backup_dismiss";
 
-/* ---------- Biblioteca de Ícones SVG (32 ícones estilo Lucide) ---------- */
+/* ---------- Biblioteca de Ícones SVG ---------- */
 const ICONS = {
   "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
   "shopping-cart": '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -48,6 +48,8 @@ const ICONS = {
   "heart": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
   "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
   "sliders": '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
@@ -83,10 +85,18 @@ function svgIcon(name, size = 18) {
 /* ---------- Utilitários ---------- */
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 let privacyMode = localStorage.getItem(PRIVACY_KEY) === "true";
+let currentEnvHistoryText = "";
 
 function fmtMoney(v, forceShow = false) {
   if (privacyMode && !forceShow) return "R$ •••••";
   return brl.format(Number(v) || 0);
+}
+
+function fmtDateBR(datetime = "") {
+  const [datePart, timePart] = datetime.split("T");
+  if (!datePart || !datePart.includes("-")) return datetime || "--";
+  const [y, m, d] = datePart.split("-");
+  return `${d}/${m}/${y}${timePart ? ` ${timePart.slice(0, 5)}` : ""}`;
 }
 
 function uid() {
@@ -133,7 +143,7 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3000);
 }
 
-/* ---------- Cálculo Tabela Price (Juros Compostos) ---------- */
+/* ---------- Cálculo Tabela Price ---------- */
 function calcPriceLoan(principal, monthlyRatePct, installments) {
   const P = Number(principal) || 0;
   const n = Math.max(1, parseInt(installments, 10) || 1);
@@ -346,7 +356,6 @@ function renderPainel() {
 
   const metrics = computeMonthMetrics(mData);
 
-  // KPIs
   document.getElementById("kpi-saldo-real").textContent = fmtMoney(metrics.saldoReal);
   document.getElementById("kpi-renda-real").textContent = fmtMoney(metrics.rendaReal);
   document.getElementById("kpi-despesa-real").textContent = fmtMoney(metrics.despesaReal);
@@ -364,7 +373,6 @@ function renderPainel() {
   document.getElementById("kpi-renda-plan").textContent = fmtMoney(metrics.rendaPlan);
   document.getElementById("kpi-despesa-plan").textContent = fmtMoney(metrics.despesaPlan);
 
-  // Summary Progress
   const pct = metrics.despesaPlan > 0 ? Math.round((metrics.despesaReal / metrics.despesaPlan) * 100) : 0;
   document.getElementById("summary-pct").textContent = `${pct}%`;
   const fill = document.getElementById("summary-progress-fill");
@@ -441,13 +449,234 @@ function renderEnvelopes(envelopes, spentByCat) {
 
         <div class="env-footer">
           <span class="tabular">Gasto: <strong>${fmtMoney(spent)}</strong> (${pct}%)</span>
-          <button class="btn btn-sm btn-primary" onclick="openLaunchModal('despesa', '${cat.id}')">
-            ${svgIcon("plus", 14)} Lançar
-          </button>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm btn-outline" onclick="openEnvelopeHistory('${cat.id}')" title="Ver histórico de débitos">
+              ${svgIcon("file-text", 14)} Extrato
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="openLaunchModal('despesa', '${cat.id}')">
+              ${svgIcon("plus", 14)} Lançar
+            </button>
+          </div>
         </div>
       </article>
     `;
   }).join("");
+}
+
+/* ---------- Banner de Histórico do Envelope + Copiar WhatsApp ---------- */
+function openEnvelopeHistory(catId) {
+  const mData = getMonthData();
+  if (!mData) return;
+  const cat = mData.categories.find(c => c.id === catId);
+  if (!cat) return;
+
+  const txs = mData.transactions
+    .filter(t => t.type === "despesa" && t.categoryId === catId)
+    .sort((a, b) => (a.datetime || "").localeCompare(b.datetime || ""));
+
+  const planned = Number(cat.planned) || 0;
+  const spent = txs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const avail = planned - spent;
+  const monthLabel = formatMonthLabel(currentMonth);
+
+  document.getElementById("modal-env-hist-title").textContent = `Extrato • ${cat.name}`;
+
+  const rowsHtml = txs.length
+    ? txs.map(tx => `
+        <div class="env-history-row">
+          <div>
+            <strong>${escapeHtml(tx.desc || "Débito")}</strong>
+            <small>${fmtDateBR(tx.datetime)}</small>
+          </div>
+          <strong class="tabular" style="color:var(--danger,#ef4444)">- ${brl.format(tx.amount)}</strong>
+        </div>
+      `).join("")
+    : `<div class="empty-state" style="padding:16px">Nenhum débito lançado neste envelope ainda.</div>`;
+
+  document.getElementById("env-history-content").innerHTML = `
+    <div class="env-history-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="cat-icon-box">${svgIcon(cat.icon, 18)}</div>
+        <div>
+          <strong>${escapeHtml(cat.name)}</strong>
+          <div style="font-size:0.75rem;color:var(--text-muted,#94a3b8)">Meu Caixa • ${monthLabel}</div>
+        </div>
+      </div>
+      <span class="parcela-tag">${txs.length} lançamento(s)</span>
+    </div>
+    <div class="env-history-stats">
+      <div class="env-stat-box"><span>Meta</span><strong class="tabular">${brl.format(planned)}</strong></div>
+      <div class="env-stat-box"><span>Gasto</span><strong class="tabular">${brl.format(spent)}</strong></div>
+      <div class="env-stat-box"><span>${avail >= 0 ? "Disponível" : "Estourou"}</span><strong class="tabular">${brl.format(Math.abs(avail))}</strong></div>
+    </div>
+    <div class="env-history-list">${rowsHtml}</div>
+  `;
+
+  // Monta o texto pronto para WhatsApp
+  const lines = [
+    `📌 *Extrato — ${cat.name} (${monthLabel})*`,
+    `Meta: ${brl.format(planned)} | Gasto: ${brl.format(spent)} | ${avail >= 0 ? "Disponível" : "Estourou"}: ${brl.format(Math.abs(avail))}`,
+    ``
+  ];
+  if (txs.length) {
+    txs.forEach(tx => {
+      lines.push(`• ${fmtDateBR(tx.datetime)} — ${tx.desc || "Débito"}: *-${brl.format(tx.amount)}*`);
+    });
+  } else {
+    lines.push(`Nenhum débito registrado.`);
+  }
+  currentEnvHistoryText = lines.join("\n");
+
+  openModal("modal-envelope-history");
+}
+
+async function copyEnvelopeHistory() {
+  if (!currentEnvHistoryText) return;
+  try {
+    await navigator.clipboard.writeText(currentEnvHistoryText);
+    showToast("Extrato copiado! Agora é só colar no WhatsApp.");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = currentEnvHistoryText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast("Extrato copiado! Agora é só colar no WhatsApp.");
+  }
+}
+
+/* ---------- Exportação em PDF (Extrato do Mês sem Cofrinho / Extrato do Cofrinho) ---------- */
+function exportExtratoPDF() {
+  const mData = getMonthData();
+  if (!mData) {
+    showToast("Não há dados neste mês para exportar.");
+    return;
+  }
+
+  // Exclui movimentações de cofrinho/caixinha conforme solicitado
+  const txs = mData.transactions
+    .filter(t => t.type !== "caixinha")
+    .sort((a, b) => (a.datetime || "").localeCompare(b.datetime || ""));
+
+  if (!txs.length) {
+    showToast("Não há receitas ou despesas neste mês para exportar.");
+    return;
+  }
+
+  const totalIn = txs.filter(t => t.type === "receita").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const totalOut = txs.filter(t => t.type === "despesa").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const saldo = totalIn - totalOut;
+  const monthLabel = formatMonthLabel(currentMonth);
+
+  const rows = txs.map(tx => {
+    const isPos = tx.type === "receita";
+    return `
+      <tr>
+        <td>${fmtDateBR(tx.datetime)}</td>
+        <td>${isPos ? "Entrada" : "Saída"}</td>
+        <td>${escapeHtml(resolveEntityName(mData, tx))}</td>
+        <td>${escapeHtml(tx.desc || "-")}</td>
+        <td class="num ${isPos ? "pdf-pos" : "pdf-neg"}">${isPos ? "+" : "-"} ${brl.format(tx.amount)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("print-report").innerHTML = `
+    <div class="pdf-header">
+      <div>
+        <h1>Meu Caixa — Extrato Mensal</h1>
+        <p>Referência: ${monthLabel} (Entradas e Saídas • Sem movimentações de Cofrinho)</p>
+      </div>
+      <p>Gerado em ${fmtDateBR(nowDatetimeLocal())}</p>
+    </div>
+    <div class="pdf-summary">
+      <div class="pdf-summary-box"><span>Total Entradas</span><strong class="pdf-pos">${brl.format(totalIn)}</strong></div>
+      <div class="pdf-summary-box"><span>Total Saídas</span><strong class="pdf-neg">${brl.format(totalOut)}</strong></div>
+      <div class="pdf-summary-box"><span>Saldo do Extrato</span><strong>${brl.format(saldo)}</strong></div>
+    </div>
+    <table class="pdf-table">
+      <thead>
+        <tr>
+          <th>Data/Hora</th>
+          <th>Tipo</th>
+          <th>Categoria</th>
+          <th>Descrição</th>
+          <th class="num">Valor</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+
+  window.print();
+}
+
+function exportCaixinhasPDF() {
+  // Reúne todas as movimentações de cofrinho de todos os meses
+  const allCxTxs = [];
+  for (const [mKey, mData] of Object.entries(state.months)) {
+    for (const tx of (mData.transactions || [])) {
+      if (tx.type === "caixinha") {
+        allCxTxs.push({ ...tx, monthKey: mKey });
+      }
+    }
+  }
+  allCxTxs.sort((a, b) => (a.datetime || "").localeCompare(b.datetime || ""));
+
+  if (!allCxTxs.length && !state.caixinhas.length) {
+    showToast("Não há movimentações de cofrinho para exportar.");
+    return;
+  }
+
+  const totalAportes = allCxTxs.filter(t => t.op !== "resgatar").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const totalResgates = allCxTxs.filter(t => t.op === "resgatar").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const totalAtual = state.caixinhas.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+
+  const rows = allCxTxs.length
+    ? allCxTxs.map(tx => {
+        const isResgate = tx.op === "resgatar";
+        const cxName = state.caixinhas.find(c => c.id === tx.categoryId)?.name || "Caixinha";
+        return `
+          <tr>
+            <td>${fmtDateBR(tx.datetime)}</td>
+            <td>${isResgate ? "Retirada" : "Aporte"}</td>
+            <td>${escapeHtml(cxName)}</td>
+            <td>${escapeHtml(tx.desc || "-")}</td>
+            <td class="num ${isResgate ? "pdf-neg" : "pdf-pos"}">${isResgate ? "-" : "+"} ${brl.format(tx.amount)}</td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="5">Nenhuma movimentação registrada ainda.</td></tr>`;
+
+  document.getElementById("print-report").innerHTML = `
+    <div class="pdf-header">
+      <div>
+        <h1>Meu Caixa — Extrato do Cofrinho</h1>
+        <p>Histórico completo de Aportes, Retiradas e Devoluções de Empréstimo</p>
+      </div>
+      <p>Gerado em ${fmtDateBR(nowDatetimeLocal())}</p>
+    </div>
+    <div class="pdf-summary">
+      <div class="pdf-summary-box"><span>Total Aportado</span><strong class="pdf-pos">${brl.format(totalAportes)}</strong></div>
+      <div class="pdf-summary-box"><span>Total Retirado</span><strong class="pdf-neg">${brl.format(totalResgates)}</strong></div>
+      <div class="pdf-summary-box"><span>Saldo Atual Guardado</span><strong>${brl.format(totalAtual)}</strong></div>
+    </div>
+    <table class="pdf-table">
+      <thead>
+        <tr>
+          <th>Data/Hora</th>
+          <th>Operação</th>
+          <th>Caixinha</th>
+          <th>Descrição</th>
+          <th class="num">Valor</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+
+  window.print();
 }
 
 function renderInvestimentos(items, spentByCat) {
@@ -610,7 +839,7 @@ function renderAnalyticsDonut(mData, spentByCat) {
       <div class="donut-legend-item">
         <div class="donut-legend-left">
           <span class="donut-dot" style="background:${color}"></span>
-          <span style="truncate">${escapeHtml(item.name)}</span>
+          <span>${escapeHtml(item.name)}</span>
         </div>
         <strong class="tabular">${fmtMoney(item.val)} (${pct}%)</strong>
       </div>
@@ -741,7 +970,6 @@ function renderRendasECaixinhas() {
   const mData = getMonthData();
   const metrics = computeMonthMetrics(mData);
 
-  // Rendas
   const rendasEl = document.getElementById("list-rendas");
   const incomes = mData ? mData.incomes : [];
   if (!incomes.length) {
@@ -774,7 +1002,6 @@ function renderRendasECaixinhas() {
     }).join("");
   }
 
-  // Caixinhas
   const totalCx = state.caixinhas.reduce((s, c) => s + (Number(c.balance) || 0), 0);
   document.getElementById("caixinhas-total-value").textContent = fmtMoney(totalCx);
 
@@ -1363,7 +1590,7 @@ document.getElementById("form-launch").addEventListener("submit", e => {
   showToast("Lançamento salvo em tempo real!");
 });
 
-/* ---------- Modal: Categoria / Investimento / Renda (com descrições contextuais) ---------- */
+/* ---------- Modal: Categoria / Investimento / Renda ---------- */
 const CAT_FIELD_META = {
   envelope: {
     titleNew: "Novo envelope", titleEdit: "Editar envelope",
@@ -1738,7 +1965,6 @@ function initStaticIcons() {
 }
 
 function bindEvents() {
-  // Month navigation
   document.getElementById("btn-prev-month").addEventListener("click", () => {
     currentMonth = shiftMonthKey(currentMonth, -1);
     renderAll();
@@ -1748,14 +1974,12 @@ function bindEvents() {
     renderAll();
   });
 
-  // Backup reminder
   document.getElementById("btn-quick-backup").addEventListener("click", exportJSON);
   document.getElementById("btn-dismiss-backup").addEventListener("click", () => {
     localStorage.setItem(BACKUP_DISMISS_KEY, String(Date.now()));
     checkBackupReminder();
   });
 
-  // Empty month actions
   document.getElementById("btn-copy-prev-month").addEventListener("click", copyFromPreviousMonth);
   document.getElementById("btn-start-blank-month").addEventListener("click", () => {
     ensureMonthData(currentMonth);
@@ -1764,10 +1988,8 @@ function bindEvents() {
     renderAll();
   });
 
-  // Privacy toggle
   document.getElementById("btn-privacy").addEventListener("click", togglePrivacy);
 
-  // Bottom nav
   document.querySelectorAll(".nav-item[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => setTab(btn.dataset.tab));
   });
@@ -1775,17 +1997,19 @@ function bindEvents() {
   document.getElementById("btn-settings").addEventListener("click", () => openModal("modal-settings"));
   document.getElementById("btn-nav-settings").addEventListener("click", () => openModal("modal-settings"));
 
-  // Theme modal
   document.getElementById("btn-theme").addEventListener("click", () => openModal("modal-themes"));
 
-  // Add category buttons
   document.querySelectorAll("[data-add-cat]").forEach(btn => {
     btn.addEventListener("click", () => openCategoryModal(btn.dataset.addCat));
   });
   document.getElementById("btn-add-renda").addEventListener("click", () => openCategoryModal("renda"));
   document.getElementById("btn-add-caixinha").addEventListener("click", () => openCaixinhaModal());
 
-  // Launch modal interactions
+  // Novos botões: Copiar histórico do envelope + Exportar PDFs
+  document.getElementById("btn-copy-env-history").addEventListener("click", copyEnvelopeHistory);
+  document.getElementById("btn-export-pdf-extrato").addEventListener("click", exportExtratoPDF);
+  document.getElementById("btn-export-pdf-caixinhas").addEventListener("click", exportCaixinhasPDF);
+
   document.querySelectorAll("#launch-type-group .seg-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       launchType = btn.dataset.ltype;
@@ -1795,12 +2019,10 @@ function bindEvents() {
   document.getElementById("launch-amount").addEventListener("input", updateLaunchPreview);
   document.getElementById("launch-category").addEventListener("change", updateLaunchPreview);
 
-  // Loan modal live preview
   document.getElementById("loan-amount").addEventListener("input", updateLoanPreview);
   document.getElementById("loan-installments").addEventListener("input", updateLoanPreview);
   document.getElementById("loan-rate").addEventListener("change", updateLoanPreview);
 
-  // Extrato filters
   document.querySelectorAll("#extrato-type-chips .chip").forEach(chip => {
     chip.addEventListener("click", () => {
       document.querySelectorAll("#extrato-type-chips .chip").forEach(c => c.classList.remove("active"));
@@ -1812,7 +2034,6 @@ function bindEvents() {
   document.getElementById("extrato-filter-cat").addEventListener("change", renderExtrato);
   document.getElementById("extrato-search").addEventListener("input", renderExtrato);
 
-  // Settings / Backup
   document.getElementById("btn-export-json").addEventListener("click", exportJSON);
   document.getElementById("btn-export-csv").addEventListener("click", exportMonthCSV);
   document.getElementById("btn-export-csv-inline").addEventListener("click", exportMonthCSV);
@@ -1831,7 +2052,6 @@ function bindEvents() {
     }
   });
 
-  // Close modals
   document.querySelectorAll("[data-close-modal]").forEach(btn => {
     btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
   });
